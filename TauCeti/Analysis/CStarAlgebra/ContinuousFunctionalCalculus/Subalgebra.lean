@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Transfer
+import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Algebra.Star.Subalgebra
+import TauCeti.Topology.ContinuousOn.Extension
 
 /-!
 # The continuous functional calculus of a closed star subalgebra
@@ -49,6 +52,8 @@ elements on which that calculus is defined.
   injective `⋆`-homomorphism with closed range.
 * `StarAlgHom.continuousFunctionalCalculus_of_isClosedEmbedding`: a closed embedding of
   `⋆`-algebras pulls the continuous functional calculus back.
+* `StarAlgHom.isometricContinuousFunctionalCalculus_real_of_isometry`: an isometric embedding
+  into an algebra with an isometric real calculus makes the real calculus isometric.
 -/
 
 public section
@@ -175,3 +180,34 @@ theorem StarAlgHom.continuousFunctionalCalculus_of_isClosedEmbedding (φ : A →
     fun y ↦ by rw [hpq, he]
 
 end Banach
+
+open scoped ContinuousFunctionalCalculus in
+/-- If two `⋆`-algebras have real continuous functional calculi for self-adjoint elements,
+an isometric unital `⋆`-homomorphism transfers isometry of the calculus from the codomain to
+the domain. Spectral permanence identifies the two sup metrics. -/
+theorem StarAlgHom.isometricContinuousFunctionalCalculus_real_of_isometry {A B : Type*}
+    [Ring A] [StarRing A] [Algebra ℝ A] [MetricSpace A]
+    [Ring B] [StarRing B] [Algebra ℝ B] [MetricSpace B]
+    [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+    [IsometricContinuousFunctionalCalculus ℝ B IsSelfAdjoint]
+    (φ : A →⋆ₐ[ℝ] B) (hφ : Isometry φ) :
+    IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint := by
+  refine { isometric := ?_ }
+  intro a ha
+  have hb := ha.map φ
+  have hσ := ha.map_spectrum_real φ hφ.injective hφ.continuous
+  let ι : C(spectrum ℝ (φ a), spectrum ℝ a) :=
+    ⟨Set.inclusion hσ.subset, continuous_id.subtype_map hσ.subset⟩
+  have hι : Function.Surjective ι :=
+    fun x ↦ ⟨⟨x, hσ.symm ▸ x.property⟩, Subtype.ext rfl⟩
+  have he (f : C(spectrum ℝ a, ℝ)) : φ (cfcHom ha f) = cfcHom hb (f.comp ι) := by
+    set g : ℝ → ℝ := Function.extend Subtype.val f 0
+    have hgf (x : spectrum ℝ a) : g x = f x := Subtype.val_injective.extend_apply f 0 x
+    have hg : ContinuousOn g (spectrum ℝ a) := f.continuous.continuousOn_extend_subtypeVal 0
+    rw [cfcHom_eq_cfc_extend 0 ha, φ.map_cfc g a hg hφ.continuous ha hb,
+      cfc_apply g (φ a) hb (hg.mono hσ.subset)]
+    exact congrArg (cfcHom hb) (ContinuousMap.ext fun x ↦ hgf (ι x))
+  intro f g
+  rw [← hφ.edist_eq, he, he, (isometry_cfcHom (φ a) hb).edist_eq,
+    ContinuousMap.edist_eq_iSup, ContinuousMap.edist_eq_iSup]
+  exact hι.iSup_comp fun x ↦ edist (f x) (g x)

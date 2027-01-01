@@ -221,15 +221,19 @@ theorem isFredholm_indexCompression {e : A} (he : IsIdempotentElem e) :
     (M.indexCompression e).IsFredholm := by
   have hX :=
     M.toFredholmModule.isCompactOperator_rep_mul_operator_mul_rep_mul_operator_mul_rep_sub he
-  refine isFredholm_compress (S := M.operator) (M.isIdempotentElem_rep_mul_halfOneAdd_grading he)
+  refine (M.isIdempotentElem_rep_mul_halfOneAdd_grading he).isFredholm_compress (S := M.operator)
     (M.isIdempotentElem_rep_mul_halfOneAdd_neg_grading he) ?_ ?_
-  · rw [mul_mul_mul_mul_mul_sub_eq (isIdempotentElem_halfOneAdd ℂ M.grading_mul_grading)
+  · have h := mul_mul_mul_mul_mul_sub_eq (isIdempotentElem_halfOneAdd ℂ M.grading_mul_grading)
       (commute_halfOneAdd ℂ (M.commute_grading_rep e)).symm
-      M.operator_mul_halfOneAdd_grading.symm]
+      M.operator_mul_halfOneAdd_grading.symm
+    simp only [← mul_def, ← mul_assoc] at h ⊢
+    rw [h]
     exact (hX.mul_left _).mul_right _
-  · rw [mul_mul_mul_mul_mul_sub_eq (isIdempotentElem_halfOneAdd_neg ℂ M.grading_mul_grading)
+  · have h := mul_mul_mul_mul_mul_sub_eq (isIdempotentElem_halfOneAdd_neg ℂ M.grading_mul_grading)
       (commute_halfOneAdd ℂ (M.commute_grading_rep e).neg_left).symm
-      M.operator_mul_halfOneAdd_neg_grading.symm]
+      M.operator_mul_halfOneAdd_neg_grading.symm
+    simp only [← mul_def, ← mul_assoc] at h ⊢
+    rw [h]
     exact (hX.mul_left _).mul_right _
 
 /-- The **index pairing** of an even Fredholm module with `e : A`: the Fredholm index of the
@@ -274,10 +278,11 @@ theorem indexPairing_perturb (K : H →L[ℂ] H) (hK : IsSelfAdjoint K)
   rw [indexPairing_eq_index, indexPairing_eq_index, indexCompression_eq_compress,
     indexCompression_eq_compress, perturb_toFredholmModule, FredholmModule.perturb_rep,
     FredholmModule.perturb_operator, perturb_grading]
-  exact index_compress_add_of_isCompactOperator
-    (M.isIdempotentElem_rep_mul_halfOneAdd_grading he)
+  rw [mul_def K] at hKp
+  exact (M.isIdempotentElem_rep_mul_halfOneAdd_grading he).index_compress_add_of_isCompactOperator
     (M.isIdempotentElem_rep_mul_halfOneAdd_neg_grading he)
-    (M.isFredholm_indexCompression he) hKp
+    (M.isFredholm_indexCompression he)
+    (hKp.clm_comp (M.rep e * halfOneAdd ℂ (-M.grading)))
 
 /-- **Invariance under unitary equivalence.** Transporting an even Fredholm module along a
 unitary does not change its index pairing. -/
@@ -291,7 +296,9 @@ theorem indexPairing_conj {H' : Type*} [NormedAddCommGroup H'] [InnerProductSpac
     rw [map_mul, map_halfOneAdd, conj_toFredholmModule, FredholmModule.conj_rep_apply]
   rw [indexPairing_eq_index, indexPairing_eq_index, indexCompression_eq_compress,
     indexCompression_eq_compress, conj_grading, ← map_neg, hP, hP, conj_toFredholmModule,
-    FredholmModule.conj_operator, index_compress_conjStarAlgEquiv]
+    FredholmModule.conj_operator]
+  rw [U.conjStarAlgEquiv_apply M.operator, LinearIsometryEquiv.toContinuousLinearEquiv_symm]
+  exact U.index_compress_conjStarAlgEquiv U _ _ M.operator
 
 end EvenFredholmModule
 
@@ -346,11 +353,13 @@ theorem coe_oddIndexCompression_apply (u : Aˣ) (x : (halfOneAdd ℂ M.operator)
 /-- **The odd compression is Fredholm.** If `F² = 1`, then for every unit `u` of `A` the
 compression `P (π(u) + 1 - π(1)) P` to the range of `P = (1 + F) / 2` is a Fredholm operator. -/
 theorem isFredholm_oddIndexCompression (hF : M.operator * M.operator = 1) (u : Aˣ) :
-    (M.oddIndexCompression u).IsFredholm :=
-  isFredholm_compress_self (isIdempotentElem_halfOneAdd ℂ hF)
-    (S := M.unitizedRep ↑u⁻¹) (by rw [← map_mul, Units.inv_mul, map_one])
-    (by rw [← map_mul, Units.mul_inv, map_one])
-    (M.isCompactOperator_halfOneAdd_operator_unitizedRep_commutator u)
+    (M.oddIndexCompression u).IsFredholm := by
+  rw [oddIndexCompression_eq_compress]
+  have hp := isIdempotentElem_halfOneAdd ℂ hF
+  refine hp.isFredholm_compress_of_comp_eq_one hp (S := M.unitizedRep ↑u⁻¹) ?_ ?_ ?_
+  · rw [← mul_def, ← map_mul, Units.inv_mul, map_one]
+  · rw [← mul_def, ← map_mul, Units.mul_inv, map_one]
+  · simpa only [mul_def] using M.isCompactOperator_halfOneAdd_operator_unitizedRep_commutator u
 
 /-- The **odd index pairing** of a Fredholm module with a unit `u` of `A`: the Fredholm index of the
 compression `P (π(u) + 1 - π(1)) P` to the range of `P = (1 + F) / 2`. It is meaningful when
@@ -366,7 +375,7 @@ theorem oddIndexPairing_eq_index (u : Aˣ) :
 /-- When `F² = 1`, the index pairing with the unit `1` vanishes. -/
 theorem oddIndexPairing_one (hF : M.operator * M.operator = 1) : M.oddIndexPairing 1 = 0 := by
   rw [oddIndexPairing_eq_index, oddIndexCompression_eq_compress, Units.val_one, map_one,
-    compress_one (isIdempotentElem_halfOneAdd ℂ hF)]
+    (isIdempotentElem_halfOneAdd ℂ hF).compress_one_eq_one]
   exact index_id
 
 /-- **The odd index pairing is multiplicative.** When `F² = 1`, the index pairing with a product
@@ -374,10 +383,15 @@ of units is the sum of the index pairings. -/
 theorem oddIndexPairing_mul (hF : M.operator * M.operator = 1) (u v : Aˣ) :
     M.oddIndexPairing (u * v) = M.oddIndexPairing u + M.oddIndexPairing v := by
   simp only [oddIndexPairing_eq_index, oddIndexCompression_eq_compress, Units.val_mul, map_mul]
-  exact index_compress_mul (isIdempotentElem_halfOneAdd ℂ hF)
-    (M.isFredholm_oddIndexCompression hF u) (M.isFredholm_oddIndexCompression hF v)
-    (isCompactOperator_sub_comm.1
-      (M.isCompactOperator_halfOneAdd_operator_unitizedRep_commutator v))
+  have hp := isIdempotentElem_halfOneAdd ℂ hF
+  have h := isCompactOperator_sub_comm.mp
+    (M.isCompactOperator_halfOneAdd_operator_unitizedRep_commutator v)
+  simp only [mul_def] at h ⊢
+  refine hp.index_compress_comp hp hp (M.isFredholm_oddIndexCompression hF u)
+    (M.isFredholm_oddIndexCompression hF v) ?_
+  have h' := h.comp_clm (halfOneAdd ℂ M.operator)
+  rw [← coe_comp, sub_comp, comp_assoc (M.unitizedRep v), IsIdempotentElem.comp_self hp] at h'
+  rwa [sub_comp]
 
 /-- When `F² = 1`, the index pairing with the inverse of a unit is the negative of the index
 pairing with the unit. -/
@@ -397,8 +411,9 @@ theorem oddIndexPairing_conj {H' : Type*} [NormedAddCommGroup H'] [InnerProductS
     rw [unitizedRep_apply, unitizedRep_apply, conj_rep_apply, conj_rep_apply, map_add, map_sub,
       map_one U.conjStarAlgEquiv]
   rw [oddIndexPairing_eq_index, oddIndexPairing_eq_index, oddIndexCompression_eq_compress,
-    oddIndexCompression_eq_compress, conj_operator, ← map_halfOneAdd, hT,
-    index_compress_conjStarAlgEquiv]
+    oddIndexCompression_eq_compress, conj_operator, ← map_halfOneAdd, hT]
+  rw [U.conjStarAlgEquiv_apply (M.unitizedRep u), LinearIsometryEquiv.toContinuousLinearEquiv_symm]
+  exact U.index_compress_conjStarAlgEquiv U _ _ (M.unitizedRep u)
 
 end FredholmModule
 
