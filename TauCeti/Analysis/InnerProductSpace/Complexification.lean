@@ -554,13 +554,18 @@ theorem complexifyL2StarAlgHom_apply [CompleteSpace X] (T : X →L[ℝ] X) :
     complexifyL2StarAlgHom X T = T.complexifyL2 := (rfl)
 
 variable (X) in
+/-- Complexification of the bounded operators on a real Hilbert space is an isometry. -/
+theorem isometry_complexifyL2StarAlgHom [CompleteSpace X] :
+    Isometry (complexifyL2StarAlgHom X) := by
+  have : ⇑(complexifyL2StarAlgHom X) = complexifyL2ₗᵢ X X := funext fun _ ↦ by simp
+  rw [this]
+  exact (complexifyL2ₗᵢ X X).isometry
+
+variable (X) in
 /-- Complexification of the bounded operators on a real Hilbert space is a closed embedding. -/
 theorem isClosedEmbedding_complexifyL2StarAlgHom [CompleteSpace X] :
-    Topology.IsClosedEmbedding (complexifyL2StarAlgHom X) := by
-  have : ⇑(complexifyL2StarAlgHom X) = complexifyL2ₗᵢ X X := funext fun _ ↦ by simp
-  -- Naming the codomain lets its metric instance be synthesized before unification.
-  exact this ▸ (complexifyL2ₗᵢ X X).isometry.isClosedEmbedding
-    (Z := WithLp 2 (Complexification X) →L[ℂ] WithLp 2 (Complexification X))
+    Topology.IsClosedEmbedding (complexifyL2StarAlgHom X) :=
+  (isometry_complexifyL2StarAlgHom X).isClosedEmbedding
 
 /-- A bounded operator on a real Hilbert space is self-adjoint exactly when its complexification
 is. -/
