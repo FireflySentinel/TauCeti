@@ -24,7 +24,9 @@ basis vector `e₀ = Pi.single 0 1` splits `R^(N + 1)`: every vector is its firs
 takes the value of the coordinate on the subtype and vanishes off it
 (`Function.ExtendByZero.linearMap_val_apply`); the extension of the restriction of a function `v`
 to a set `s` agrees with `v` on `s`, and for a finset `s` a sum over the coordinates of an
-extension by zero reduces to a sum over `s`.
+extension by zero reduces to a sum over `s`. Along `Nat.succ` it is the right shift of sequences,
+which has no nonzero eigenvector with a regular eigenvalue
+(`Function.ExtendByZero.eq_zero_of_extend_succ_eq_smul`).
 -/
 
 public section
@@ -43,6 +45,19 @@ theorem linearMap_apply_of_injective {ι κ : Type*} {e : ι → κ} (he : Injec
 theorem linearMap_injective {ι κ : Type*} {e : ι → κ} (he : Injective e) :
     Injective (linearMap R M e) :=
   extend_injective he (0 : κ → M)
+
+/-- A sequence whose extension by zero along `Nat.succ`, its right shift, is a multiple of it by a
+regular scalar vanishes. -/
+theorem eq_zero_of_extend_succ_eq_smul {c : R} (hc : IsSMulRegular M c) {v : ℕ → M}
+    (h : Function.extend Nat.succ v 0 = c • v) : v = 0 := by
+  funext n
+  induction n with
+  | zero =>
+    refine hc.eq_iff.1 (((congrFun h 0).symm.trans ?_).trans (smul_zero c).symm)
+    exact Function.extend_apply' _ _ _ (by simp)
+  | succ n ih =>
+    refine hc.eq_iff.1 (((congrFun h (n + 1)).symm.trans ?_).trans (smul_zero c).symm)
+    exact (Nat.succ_injective.extend_apply v 0 n).trans ih
 
 /-- Restricting along an injective index map undoes the extension by zero. -/
 @[simp]

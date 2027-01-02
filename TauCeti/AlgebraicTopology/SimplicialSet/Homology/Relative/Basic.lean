@@ -176,16 +176,33 @@ theorem _root_.SSet.isSplitMono_chainComplexMap_f (R : C) {X Y : SSet.{w}} (f : 
     [Mono f] (i : ℕ) : IsSplitMono ((SSet.chainComplexMap f R).f i) :=
   inferInstanceAs (IsSplitMono ((SSet.chainComplexMap (SSetPair.of f).hom R).f i))
 
-variable {A : Type*} [Category* A] [HasCoproducts.{w} A] [Abelian A]
-
 /-- The degree-`n` part `0 ⟶ Cₙ(X; R) ⟶ Cₙ(Y; R) ⟶ Cₙ(Y, X; R) ⟶ 0` of the short exact sequence
-of chain complexes of a pair `X ⟶ Y` of simplicial sets is split: it is exact since the relative
-chains are the cokernel of the ambient chains, and its first map is a split monomorphism. -/
-noncomputable def chainComplexXSplitting (R : A) (P : SSetPair.{w}) (n : ℕ) :
+of chain complexes of a pair `X ⟶ Y` of simplicial sets is split: the relative chains are the
+cokernel of the ambient chains, and the first map is a split monomorphism. -/
+noncomputable def chainComplexXSplitting (R : C) (P : SSetPair.{w}) (n : ℕ) :
     (ShortComplex.mk _ _ (P.chainComplex_condition_f R n)).Splitting :=
-  ShortComplex.Splitting.ofExactOfRetraction _
-    (ShortComplex.exact_of_g_is_cokernel _ (P.isColimitCokernelCoforkChainComplexX R n))
-    (retraction ((SSet.chainComplexMap P.hom R).f n)) (IsSplitMono.id _) inferInstance
+  have hc : IsColimit (CokernelCofork.ofπ ((P.chainComplexπ R).f n)
+      (P.chainComplex_condition_f R n)) :=
+    P.isColimitCokernelCoforkChainComplexX R n
+  let s := CokernelCofork.IsColimit.desc' hc
+    (𝟙 _ - retraction ((SSet.chainComplexMap P.hom R).f n) ≫ (SSet.chainComplexMap P.hom R).f n)
+    (by simp [Preadditive.comp_sub])
+  have hs : (P.chainComplexπ R).f n ≫ s.val =
+      𝟙 _ - retraction ((SSet.chainComplexMap P.hom R).f n) ≫
+        (SSet.chainComplexMap P.hom R).f n := s.property
+  have hsg : s.val ≫ (P.chainComplexπ R).f n = 𝟙 _ :=
+    (cancel_epi ((P.chainComplexπ R).f n)).1 <| by
+      rw [← Category.assoc, hs]
+      simp [Preadditive.sub_comp]
+  { r := retraction ((SSet.chainComplexMap P.hom R).f n)
+    s := s.val
+    f_r := IsSplitMono.id _
+    s_g := hsg
+    id := by
+      dsimp only
+      rw [hs, add_sub_cancel] }
+
+variable {A : Type*} [Category* A] [HasCoproducts.{w} A] [Abelian A]
 
 /-- The relative chains `Cₙ(Y, X; R)` of a pair `X ⟶ Y` of simplicial sets are a retract of the
 ambient chains `Cₙ(Y; R)`: the degree-`n` sequence `0 ⟶ Cₙ(X) ⟶ Cₙ(Y) ⟶ Cₙ(Y, X) ⟶ 0` is split
