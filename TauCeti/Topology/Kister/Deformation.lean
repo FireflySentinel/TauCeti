@@ -17,10 +17,10 @@ import TauCeti.Topology.ContinuousLimit
 
 The self-embeddings of a finite dimensional real normed space `E` which fix `0`, with the
 compact-open topology, deform into the homeomorphisms fixing `0`, keeping homeomorphisms surjective
-throughout. Starting from the radial family `stretchFamily E g`, which maps the ball of each integer
-radius `m` into `g` of that ball, the isotopy lemma is applied inductively to enlarge the image
-until it agrees with that of `g`; the isotopies stabilise on every bounded set. This is the main
-ingredient of Kister's theorem that a topological microbundle contains a fibre bundle.
+throughout. Starting from the radial family `stretchFamily E g`, which maps the closed ball of each
+integer radius `m` into `g` of that ball, the isotopy lemma is applied inductively to enlarge the
+image until it agrees with that of `g`; the isotopies stabilise on every bounded set. This is the
+main ingredient of Kister's theorem that a topological microbundle contains a fibre bundle.
 
 ## Main results
 
@@ -48,8 +48,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 section
 
-/-- The invariant of the construction: after `m` steps the family still maps the ball of radius
-`k > m` into the image of that ball under `g`. -/
+/-- The invariant of the construction: after `m` steps the family still maps the closed ball of
+radius `k > m` into the image of that ball under `g`. -/
 private def Good (m : ℕ) (A : ZeroFixingInjectionFamily E (ZeroFixingInjection E)) : Prop :=
   ∀ g : ZeroFixingInjection E, ∀ k : ℕ, m + 1 ≤ k → A g '' closedBall 0 k ⊆ g.val '' closedBall 0 k
 

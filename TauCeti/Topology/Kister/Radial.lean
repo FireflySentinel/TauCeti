@@ -18,8 +18,8 @@ On a finite dimensional real normed space, a radial map conjugated by a member o
 family of self-embeddings and extended by the identity depends continuously on all data, provided
 the profiles are jointly continuous on the nonnegative reals, vanish at `0` and are the identity
 beyond a continuously varying radius. With the piecewise linear profile this gives the
-homeomorphisms used in Kister's theorem to push the image of one ball onto the image of another
-while fixing everything outside a larger one.
+homeomorphisms used in Kister's theorem to push the image of one closed ball onto the image of
+another while fixing everything outside the image of a larger open ball.
 
 ## Main definitions
 
@@ -142,8 +142,8 @@ theorem continuous_conj_radialProfile {Q : Type*} [TopologicalSpace Q] {g : Q �
     (fun q _ hs => radialProfile_of_ge (hbd q).le hs) hy
 
 /-- The homeomorphism of `E` which conjugates by `e p` the radial map with profile
-`radialProfile a b c d`; it pushes the image of the ball of radius `b` onto that of radius `c` and
-is the identity outside the image of the open ball of radius `d`. -/
+`radialProfile a b c d`; it pushes the image of the closed ball of radius `b` onto that of radius
+`c` and is the identity outside the image of the open ball of radius `d`. -/
 def profileHomeomorph (p : P) {a b c d : ℝ} (ha : 0 ≤ a) (hab : a < b) (hbd : b < d)
     (hac : a < c) (hcd : c < d) : E ≃ₜ E where
   toFun := e.conj p (radialProfile a b c d)
