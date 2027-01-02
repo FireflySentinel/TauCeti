@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.Algebra.LTheory.Simple.Isometry
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Sum
@@ -13,10 +14,9 @@ import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.PermutationGL
 
 /-!
 # Nonsingular simple split quadratic forms
@@ -30,6 +30,8 @@ it has a based lagrangian, and the sum of a form and its negative is hyperbolic.
 ## Main definitions
 
 * `TauCeti.SplitQuadraticForm`: a nonsingular `X`-simple split `ε`-quadratic form on `R^r`.
+* `TauCeti.hyperbolicMatrix`: the hyperbolic split form `(0 1; 0 0)` on `R^r ⊕ R^r`, the matrix of
+  `TauCeti.SplitQuadraticForm.hyperbolic`.
 * `TauCeti.SplitQuadraticForm.IsIsometry`: a given matrix is an `X`-isometry between two forms.
 * `TauCeti.SplitQuadraticForm.IsIsometric`: `X`-isometry of forms of the same rank.
 * `TauCeti.SplitQuadraticForm.sum`, `TauCeti.SplitQuadraticForm.hyperbolic`: block sums and
@@ -38,6 +40,8 @@ it has a based lagrangian, and the sum of a form and its negative is hyperbolic.
 
 ## Main results
 
+* `TauCeti.hyperbolicMatrix_submatrix_castAdd_castAdd` and its three companions: the blocks `0`,
+  `1`, `0` and `0` of the hyperbolic split form.
 * `TauCeti.SplitQuadraticForm.isIsometry_one`, `TauCeti.SplitQuadraticForm.IsIsometry.mul`,
   `TauCeti.SplitQuadraticForm.IsIsometry.inv`: identities, composites and inverses of
   `X`-isometries.
@@ -70,6 +74,8 @@ it has a based lagrangian, and the sum of a form and its negative is hyperbolic.
 * `TauCeti.SplitQuadraticForm.isIsometry_neg_hyperbolic`,
   `TauCeti.SplitQuadraticForm.isSimplyIsometric_neg_hyperbolic`: the change of basis `(1 0; 0 -1)`
   is an `X`-isometry from the negative of the hyperbolic form to it.
+* `TauCeti.SplitQuadraticForm.isIsometry_hyperbolic_blockSumGL_star_inv`: for `X`-simple `g`, the
+  block sum `g ⊞ (g⁻¹)*` is an `X`-isometry of the hyperbolic form.
 * `TauCeti.SplitQuadraticForm.isIsometry_reindex`, `TauCeti.SplitQuadraticForm.IsIsometry.reindex`:
   relabelling a form along `σ` is the `X`-isometry of the permutation matrix of `σ`, and
   relabelling both forms relabels an `X`-isometry. `reindex_refl`, `reindex_reindex` and
@@ -84,6 +90,11 @@ it has a based lagrangian, and the sum of a form and its negative is hyperbolic.
   hyperbolic form is the block matrix `(0 1; ε 0)`.
 * `TauCeti.SplitQuadraticForm.isBasedLagrangian_iff`: the based lagrangians of a form are the
   first halves of the `X`-isometries from the hyperbolic form.
+* `TauCeti.SplitQuadraticForm.isBasedLagrangian_hyperbolic_castAdd`,
+  `TauCeti.SplitQuadraticForm.isBasedLagrangian_hyperbolic_natAdd`: the two summands `(1 0)` and
+  `(0 1)` of the hyperbolic form are based lagrangians.
+* `TauCeti.SplitQuadraticForm.IsBasedLagrangian.simpleGL_mul`: an `X`-simple change `B P` of the
+  basis of a based lagrangian `P` is a based lagrangian.
 * `TauCeti.SplitQuadraticForm.isIsometric_hyperbolic_iff`: **Wall's Lemma 5.3**.
 * `TauCeti.SplitQuadraticForm.isIsometric_sum_neg`: **Wall's Lemma 5.4**.
 
@@ -117,6 +128,46 @@ structure SplitQuadraticForm (R : Type*) [Ring R] [StarRing R] (ε : ℤˣ) (X :
   coe_symmetrization : (symmetrization : Matrix (Fin r) (Fin r) R) = ψ + (ε : ℤ) • ψᴴ
   /-- The symmetrization is `X`-simple. -/
   symmetrization_mem : symmetrization ∈ X.simpleGL (Fin r)
+
+/-- The hyperbolic split form `(0 1; 0 0)` of rank `2r`. -/
+def hyperbolicMatrix (R : Type*) [Zero R] [One R] (r : ℕ) :
+    Matrix (Fin (r + r)) (Fin (r + r)) R :=
+  (Matrix.fromBlocks 0 1 0 0).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
+
+/-- The hyperbolic split form is the block matrix `(0 1; 0 0)`, relabelled along
+`Fin r ⊕ Fin r ≃ Fin (r + r)`. -/
+theorem hyperbolicMatrix_eq_submatrix (R : Type*) [Zero R] [One R] (r : ℕ) :
+    hyperbolicMatrix R r =
+      (Matrix.fromBlocks 0 1 0 0).submatrix finSumFinEquiv.symm finSumFinEquiv.symm :=
+  (rfl)
+
+/-- The upper left block of the hyperbolic split form is zero. -/
+@[simp]
+theorem hyperbolicMatrix_submatrix_castAdd_castAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
+    (hyperbolicMatrix R r).submatrix (Fin.castAdd r) (Fin.castAdd r) = 0 := by
+  ext i j
+  simp [hyperbolicMatrix_eq_submatrix]
+
+/-- The upper right block of the hyperbolic split form is the identity. -/
+@[simp]
+theorem hyperbolicMatrix_submatrix_castAdd_natAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
+    (hyperbolicMatrix R r).submatrix (Fin.castAdd r) (Fin.natAdd r) = 1 := by
+  ext i j
+  simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
+
+/-- The lower left block of the hyperbolic split form is zero. -/
+@[simp]
+theorem hyperbolicMatrix_submatrix_natAdd_castAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
+    (hyperbolicMatrix R r).submatrix (Fin.natAdd r) (Fin.castAdd r) = 0 := by
+  ext i j
+  simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
+
+/-- The lower right block of the hyperbolic split form is zero: the second summand is isotropic. -/
+@[simp]
+theorem hyperbolicMatrix_submatrix_natAdd_natAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
+    (hyperbolicMatrix R r).submatrix (Fin.natAdd r) (Fin.natAdd r) = 0 := by
+  ext i j
+  simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
 
 namespace SplitQuadraticForm
 
@@ -241,8 +292,7 @@ private theorem coe_hyperbolicSymmetrization (R : Type*) [Ring R] (ε : ℤˣ) (
           (Units.map (Int.castRingHom R : ℤ →* R) ε)) *
         permutationGL (Equiv.sumComm (Fin r) (Fin r))) : Matrix (Fin (r + r)) (Fin (r + r)) R) =
       (fromBlocks 0 1 ((ε : ℤ) • 1) 0).submatrix finSumFinEquiv.symm finSumFinEquiv.symm := by
-  rw [Equiv.coe_reindexGL, Units.val_mul, coe_fromBlocksGL, permutationGL_coe,
-    ← Matrix.permMatrixHom_apply, fromBlocks_mul_permMatrixHom_sumComm]
+  rw [Equiv.coe_reindexGL, coe_fromBlocksGL_mul_permutationGL_sumComm]
   simp [GeneralLinearGroup.coe_scalar]
 
 variable (R ε X) in
@@ -530,13 +580,30 @@ theorem isIsometry_neg_hyperbolic (r : ℕ) :
   refine ⟨X.blockSumGL_mem_simpleGL (one_mem _) X.neg_one_mem_simpleGL, ?_⟩
   simp only [coe_blockSumGL, reindex_apply, hyperbolic_ψ, neg_ψ, hyperbolicMatrix_eq_submatrix,
     submatrix_mul_submatrix_mul_conjTranspose, Units.val_one, Units.val_neg,
-    fromBlocks_one_neg_one_mul_fromBlocks_zero₁₁_zero₂₂_mul_conjTranspose]
+    fromBlocks_conjTranspose, conjTranspose_one, conjTranspose_neg, conjTranspose_zero,
+    fromBlocks_one_neg_one_mul_fromBlocks_zero₁₁_zero₂₂_mul_fromBlocks_one_neg_one]
   exact .refl ε _
 
 /-- The negative of the hyperbolic form is simply isometric to the hyperbolic form. -/
 theorem isSimplyIsometric_neg_hyperbolic (r : ℕ) :
     IsSimplyIsometric X ε (-hyperbolic R ε X r).ψ (hyperbolic R ε X r).ψ :=
   isIsometric_iff_isSimplyIsometric.1 ⟨_, isIsometry_neg_hyperbolic r⟩
+
+/-- For an `X`-simple `g`, the block sum `g ⊞ (g⁻¹)*` is an `X`-isometry of the hyperbolic form:
+`diag(g, (g⁻¹)*) (0 1; 0 0) diag(g, (g⁻¹)*)ᴴ = (0 1; 0 0)`. -/
+theorem isIsometry_hyperbolic_blockSumGL_star_inv {g : GL (Fin k) R}
+    (hg : g ∈ X.simpleGL (Fin k)) :
+    (hyperbolic R ε X k).IsIsometry (hyperbolic R ε X k) (blockSumGL R (g, star g⁻¹)) := by
+  refine ⟨X.blockSumGL_mem_simpleGL hg (X.star_mem_simpleGL_iff.2 (inv_mem hg)), ?_⟩
+  have hg' : (g : Matrix (Fin k) (Fin k) R) *
+      ((star g⁻¹ : GL (Fin k) R) : Matrix (Fin k) (Fin k) R)ᴴ = 1 := by
+    rw [Units.coe_star, star_eq_conjTranspose, conjTranspose_conjTranspose, Units.mul_inv]
+  rw [hyperbolic_ψ, hyperbolicMatrix_eq_submatrix, coe_blockSumGL, reindex_apply,
+    submatrix_mul_submatrix_mul_conjTranspose, fromBlocks_conjTranspose, fromBlocks_multiply,
+    fromBlocks_multiply]
+  simp only [conjTranspose_zero, Matrix.mul_zero, Matrix.zero_mul, Matrix.mul_one, add_zero,
+    zero_add, hg']
+  exact .refl ε _
 
 /-- A **based lagrangian** of a form of rank `2k`: `k` rows `P` which are the first half of an
 `X`-simple basis `U` of `R^(2k)`, on which the form vanishes and which the symmetrization pairs
@@ -675,6 +742,42 @@ theorem IsBasedLagrangian.reindex {F : SplitQuadraticForm R ε X (k + k)}
     (F.reindex e).IsBasedLagrangian (P.submatrix id e.symm) := by
   have h := (isIsometry_reindex e F).inv.isBasedLagrangian_mul hP
   rwa [← map_inv, permutationGL_coe, inv_inv, PEquiv.mul_toMatrix_toPEquiv] at h
+
+/-- **Changing the basis of a based lagrangian**: if `P` is a based lagrangian of `F` and `B` is
+`X`-simple, then `B P` is a based lagrangian of `F`. -/
+theorem IsBasedLagrangian.simpleGL_mul {F : SplitQuadraticForm R ε X (k + k)}
+    {P : Matrix (Fin k) (Fin (k + k)) R} (hP : F.IsBasedLagrangian P) {B : GL (Fin k) R}
+    (hB : B ∈ X.simpleGL (Fin k)) : F.IsBasedLagrangian ((B : Matrix (Fin k) (Fin k) R) * P) := by
+  obtain ⟨U, hU, rfl⟩ := isBasedLagrangian_iff.1 hP
+  refine isBasedLagrangian_iff.2
+    ⟨blockSumGL R (B, star B⁻¹) * U, (isIsometry_hyperbolic_blockSumGL_star_inv hB).mul hU, ?_⟩
+  ext i j
+  simp [-Fin.natAdd_eq_addNat, Matrix.mul_apply, Fin.sum_univ_add]
+
+/-- The first summand `(1 0)` of the hyperbolic form is a based lagrangian. -/
+theorem isBasedLagrangian_hyperbolic_castAdd (k : ℕ) :
+    (hyperbolic R ε X k).IsBasedLagrangian
+      ((1 : Matrix (Fin (k + k)) (Fin (k + k)) R).submatrix (Fin.castAdd k) id) :=
+  isBasedLagrangian_iff.2 ⟨1, isIsometry_one _, by rw [Units.val_one]⟩
+
+/-- The second summand `(0 1)` of the hyperbolic form is a based lagrangian: the image of the
+first summand under the `X`-isometry `(0 1; ε 0)`, the symmetrization of the hyperbolic form. -/
+theorem isBasedLagrangian_hyperbolic_natAdd (k : ℕ) :
+    (hyperbolic R ε X k).IsBasedLagrangian
+      ((1 : Matrix (Fin (k + k)) (Fin (k + k)) R).submatrix (Fin.natAdd k) id) := by
+  have hS : (hyperbolic R ε X k).IsIsometry (hyperbolic R ε X k)
+      (hyperbolic R ε X k).symmetrization := by
+    refine ⟨(hyperbolic R ε X k).symmetrization_mem, ?_⟩
+    rw [coe_hyperbolic_symmetrization, hyperbolic_ψ, hyperbolicMatrix_eq_submatrix,
+      submatrix_mul_submatrix_mul_conjTranspose]
+    refine QuadraticRel.submatrix (quadraticRel_def.2 ⟨fromBlocks 0 1 0 0, ?_⟩) _
+    simp only [fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_smul, fromBlocks_add]
+    ext (i | i) (j | j) <;> simp
+  convert hS.isBasedLagrangian_mul (isBasedLagrangian_hyperbolic_castAdd k) using 1
+  rw [coe_hyperbolic_symmetrization]
+  ext i j
+  induction j using Fin.addCases <;>
+    simp [-Fin.natAdd_eq_addNat, Matrix.mul_apply, Matrix.one_apply, Fin.natAdd_ne_castAdd]
 
 /-- `TauCeti.SplitQuadraticForm.IsBasedLagrangian.sum` for the relabelling which exchanges the
 middle blocks, `TauCeti.finSumFinSumFinComm k l k l`, where the basis is the block sum of the two

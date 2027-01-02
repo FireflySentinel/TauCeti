@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Star.Pi
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -38,14 +37,13 @@ involution `a ↦ ε a*` in `TauCeti.Algebra.LTheory.QuadraticRel.FormParameter`
   involution.
 * `TauCeti.QuadraticRel`: the relation `ψ ∼ ψ + χ - ε χᴴ`.
 * `Matrix.splitQuadraticRefinement`: the quadratic refinement `x ↦ x ψ x*`.
-* `TauCeti.hyperbolicMatrix`: the hyperbolic split form `(0 1; 0 0)` on `R^r ⊕ R^r`.
 
 ## Main results
 
+* `TauCeti.quadraticRel_iff_mk_eq_mk`: two matrices are related exactly when they have the same
+  image in `Matrix n n R ⧸ minFormParameter (Matrix n n R) ε`.
 * `TauCeti.quadraticRel_iff`: two matrices are related exactly when they have the same
   symmetrization and the same quadratic refinement.
-* `TauCeti.hyperbolicMatrix_submatrix_castAdd_castAdd` and its three companions: the blocks `0`,
-  `1`, `0` and `0` of the hyperbolic split form.
 * `TauCeti.quadraticRel_mul_mul_conjTranspose_iff`: an invertible change of basis can be moved to
   the other side of the relation as its inverse.
 * `Matrix.splitQuadraticRefinement_add_right`, `Matrix.splitQuadraticRefinement_smul_right`: the
@@ -99,6 +97,15 @@ theorem quadraticRel_def {ψ ψ' : Matrix n n R} :
     mem_minFormParameter]
   refine exists_congr fun χ => ?_
   rw [star_eq_conjTranspose, eq_comm, neg_add_eq_iff_eq_add, add_sub_assoc]
+
+/-- Two matrices are related exactly when they have the same image in the quotient by the
+subgroup `minFormParameter (Matrix n n R) ε` of the matrices `χ - ε χᴴ`. -/
+theorem quadraticRel_iff_mk_eq_mk {ψ ψ' : Matrix n n R} :
+    QuadraticRel ε ψ ψ' ↔
+      (QuotientAddGroup.mk ψ : Matrix n n R ⧸ minFormParameter (Matrix n n R) ε) =
+        QuotientAddGroup.mk ψ' := by
+  rw [QuadraticRel, QuotientAddGroup.con, AddCon.rel_mk, QuotientAddGroup.leftRel_apply,
+    QuotientAddGroup.eq]
 
 namespace QuadraticRel
 
@@ -216,6 +223,7 @@ theorem splitQuadraticRefinement_apply (ψ : Matrix n n R) (x : n → R) :
 
 /-- The quadratic refinement of the pullback `A ψ Aᴴ` along a matrix `A` is the pullback of the
 quadratic refinement: `μ_{A ψ Aᴴ}(x) = μ_ψ(x A)`. -/
+@[simp]
 theorem splitQuadraticRefinement_mul_mul_conjTranspose [Fintype m] (ψ : Matrix n n R)
     (A : Matrix m n R) (x : m → R) :
     (A * ψ * Aᴴ).splitQuadraticRefinement ε x = ψ.splitQuadraticRefinement ε (x ᵥ* A) := by
@@ -265,6 +273,7 @@ theorem splitQuadraticRefinement_zero_left (x : n → R) :
   rw [splitQuadraticRefinement_apply, zero_mulVec, dotProduct_zero, QuotientAddGroup.mk_zero]
 
 /-- The quadratic refinement is additive in the matrix: `μ_{ψ + φ}(x) = μ_ψ(x) + μ_φ(x)`. -/
+@[simp]
 theorem splitQuadraticRefinement_add_left (ψ φ : Matrix n n R) (x : n → R) :
     (ψ + φ).splitQuadraticRefinement ε x =
       ψ.splitQuadraticRefinement ε x + φ.splitQuadraticRefinement ε x := by
@@ -370,45 +379,5 @@ theorem quadraticRel_iff {ψ ψ' : Matrix n n R} :
   rcases lt_or_gt_of_ne (e.injective.ne hij) with hlt | hlt
   · simp [hij, hij.symm, hlt, hlt.not_gt]
   · simpa [hij, hij.symm, hlt, hlt.not_gt] using hoff i j
-
-/-- The hyperbolic split form `(0 1; 0 0)` of rank `2r`. -/
-def hyperbolicMatrix (R : Type*) [Zero R] [One R] (r : ℕ) :
-    Matrix (Fin (r + r)) (Fin (r + r)) R :=
-  (Matrix.fromBlocks 0 1 0 0).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
-
-/-- The hyperbolic split form is the block matrix `(0 1; 0 0)`, relabelled along
-`Fin r ⊕ Fin r ≃ Fin (r + r)`. -/
-theorem hyperbolicMatrix_eq_submatrix (R : Type*) [Zero R] [One R] (r : ℕ) :
-    hyperbolicMatrix R r =
-      (Matrix.fromBlocks 0 1 0 0).submatrix finSumFinEquiv.symm finSumFinEquiv.symm :=
-  (rfl)
-
-/-- The upper left block of the hyperbolic split form is zero. -/
-@[simp]
-theorem hyperbolicMatrix_submatrix_castAdd_castAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
-    (hyperbolicMatrix R r).submatrix (Fin.castAdd r) (Fin.castAdd r) = 0 := by
-  ext i j
-  simp [hyperbolicMatrix_eq_submatrix]
-
-/-- The upper right block of the hyperbolic split form is the identity. -/
-@[simp]
-theorem hyperbolicMatrix_submatrix_castAdd_natAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
-    (hyperbolicMatrix R r).submatrix (Fin.castAdd r) (Fin.natAdd r) = 1 := by
-  ext i j
-  simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
-
-/-- The lower left block of the hyperbolic split form is zero. -/
-@[simp]
-theorem hyperbolicMatrix_submatrix_natAdd_castAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
-    (hyperbolicMatrix R r).submatrix (Fin.natAdd r) (Fin.castAdd r) = 0 := by
-  ext i j
-  simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
-
-/-- The lower right block of the hyperbolic split form is zero: the second summand is isotropic. -/
-@[simp]
-theorem hyperbolicMatrix_submatrix_natAdd_natAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
-    (hyperbolicMatrix R r).submatrix (Fin.natAdd r) (Fin.natAdd r) = 0 := by
-  ext i j
-  simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
 
 end TauCeti

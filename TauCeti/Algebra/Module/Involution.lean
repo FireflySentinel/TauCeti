@@ -54,9 +54,9 @@ and that the second action is a bijection `R → End_R(M)`
   antistructure `TauCeti.Antistructure R` in the sense of Wall, also called an `ε`-involution: a
   ring isomorphism `σ` from `R` to `Rᵐᵒᵖ` and a unit `ε` with `σ (σ r) = ε r ε⁻¹` and
   `σ ε = ε⁻¹`. It is `R` with `(r ⊗ s) • x = r x (σ s)` and `J x = ε⁻¹ (σ x)`.
-* `TauCeti.Antistructure.ofStarRing`: the antistructure of a ring with involution and a sign `ε`,
-  and `TauCeti.ModuleWithInvolution.signStar`, its module with involution: `R` with the involution
-  `a ↦ ε a*`, whose second action is `s ⋆ a = a s*` and which is invertible
+* `TauCeti.ModuleWithInvolution.signStar`: the module with involution of the antistructure
+  `TauCeti.Antistructure.ofStarRing R ε` of a ring with involution and a sign: `R` with the
+  involution `a ↦ ε a*`, whose second action is `s ⋆ a = a s*` and which is invertible
   (`TauCeti.ModuleWithInvolution.isInvertible_signStar`).
 * `TauCeti.ModuleWithInvolution.trivial`: a module over a commutative ring with the identity
   involution.
@@ -667,16 +667,6 @@ section StarRing
 
 variable (R : Type*) [Ring R] [StarRing R] (ε : ℤˣ)
 
-/-- The antistructure of a ring with involution `R` and a sign `ε`: the conjugation `star` and the
-unit `ε`. -/
-def ofStarRing : Antistructure R where
-  toRingEquiv := starRingEquiv
-  unit := Units.map (Int.castRingHom R : ℤ →* R) ε
-  conj_conj' r := by
-    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
-  conj_unit' := by
-    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
-
 /-- The module with involution `R` with the involution `a ↦ ε a*`, for a ring with involution `R`
 and a sign `ε`: the module `R(ε)` of the antistructure `ofStarRing R ε`. Its second action is
 right multiplication by the conjugate, `s ⋆ a = a s*`. -/
@@ -684,15 +674,6 @@ def _root_.TauCeti.ModuleWithInvolution.signStar : ModuleWithInvolution R R :=
   (ofStarRing R ε).toModuleWithInvolution
 
 variable {R ε}
-
-@[simp]
-theorem ofStarRing_conj (r : R) : (ofStarRing R ε).conj r = star r := by
-  rw [← unop_toRingEquiv]
-  simp only [ofStarRing, starRingEquiv_apply, MulOpposite.unop_op]
-
-@[simp]
-theorem ofStarRing_unit : (ofStarRing R ε).unit = Units.map (Int.castRingHom R : ℤ →* R) ε :=
-  (rfl)
 
 theorem toModuleWithInvolution_ofStarRing :
     (ofStarRing R ε).toModuleWithInvolution = ModuleWithInvolution.signStar R ε :=

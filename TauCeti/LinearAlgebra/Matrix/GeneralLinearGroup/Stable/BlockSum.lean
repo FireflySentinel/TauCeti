@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
 # Contiguous block sums of invertible matrices and their `K₁` classes
@@ -56,6 +57,8 @@ permutation matrix.
 * `TauCeti.blockSumGL_map`: block sum commutes with ring homomorphisms applied to entries.
 * `TauCeti.det_blockSumGL`: over a commutative ring, `det (g ⊞ h) = det g * det h`.
 * `TauCeti.coe_blockSumGL_mem_unitary`: the block sum of unitary matrices is unitary.
+* `TauCeti.coe_fromBlocksGL_mul_permutationGL_sumComm`: `diag(g, h)` times the permutation matrix
+  swapping the two summands is the off-diagonal block matrix `(0 g; h 0)`.
 * `TauCeti.coe_blockSumGL_mul_mul_conjTranspose`: congruence by `g ⊞ h` of a relabelled
   block-diagonal matrix `M ⊕ N` is the relabelled block sum of `g M gᴴ` and `h N hᴴ`.
 * `TauCeti.reindexGL_finAddFlip_blockSumGL`, `TauCeti.permutationGL_mul_blockSumGL_mul_inv`:
@@ -259,6 +262,15 @@ theorem coe_blockSumGL_mem_unitary [StarRing A] {u : GL (Fin m) A × GL (Fin n) 
     (blockSumGL A u : Matrix (Fin (m + n)) (Fin (m + n)) A) ∈ unitary _ := by
   rw [coe_blockSumGL]
   exact (reindex_fromBlocks_zero_zero_mem_unitary_iff _).2 ⟨hu₁, hu₂⟩
+
+/-- The block-diagonal matrix `diag(g, h)` times the permutation matrix swapping the two summands
+is the off-diagonal block matrix `(0 g; h 0)`. -/
+theorem coe_fromBlocksGL_mul_permutationGL_sumComm {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g h : GL ι A) :
+    ((fromBlocksGL (g, h) * permutationGL (Equiv.sumComm ι ι) : GL (ι ⊕ ι) A) :
+        Matrix (ι ⊕ ι) (ι ⊕ ι) A) = fromBlocks 0 g h 0 := by
+  rw [Units.val_mul, coe_fromBlocksGL, permutationGL_coe, ← Matrix.permMatrixHom_apply,
+    fromBlocks_mul_permMatrixHom_sumComm]
 
 /-- **Congruence by a block sum is blockwise congruence**: conjugating the relabelled
 block-diagonal matrix `M ⊕ N` by `g ⊞ h` gives the relabelled block sum of `g M gᴴ` and

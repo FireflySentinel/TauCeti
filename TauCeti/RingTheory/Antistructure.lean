@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Units.Opposite
+public import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.Algebra.Ring.Units
+public import Mathlib.Algebra.Star.Basic
 public import Mathlib.RingTheory.RingInvo
 
 /-!
@@ -22,6 +24,8 @@ isomorphism `σ` from `R` to `Rᵐᵒᵖ` together with a unit `ε` such that `�
 * `TauCeti.Antistructure R`: an antistructure on `R`.
 * `TauCeti.Antistructure.conj`: its conjugation `σ`, as a function `R → R`.
 * `TauCeti.Antistructure.ofRingInvo`: the antistructure with unit `1` of a ring involution.
+* `TauCeti.Antistructure.ofStarRing`: the antistructure of a ring with involution and a sign `ε`,
+  with the conjugation `star` and the unit `ε`.
 * `TauCeti.Antistructure.op`: the opposite antistructure on `Rᵐᵒᵖ`, with the same conjugation and
   the unit `ε⁻¹`.
 * The negation `-A`, with the same conjugation and the unit `-ε`; `-(-A) = A`.
@@ -180,6 +184,33 @@ theorem op_neg : (-A).op = -A.op := by
   ext <;> simp
 
 end Ring
+
+section StarRing
+
+variable (R : Type*) [Ring R] [StarRing R] (ε : ℤˣ)
+
+/-- The antistructure of a ring with involution `R` and a sign `ε`: the conjugation `star` and the
+unit `ε`. -/
+def ofStarRing : Antistructure R where
+  toRingEquiv := starRingEquiv
+  unit := Units.map (Int.castRingHom R : ℤ →* R) ε
+  conj_conj' r := by
+    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
+  conj_unit' := by
+    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
+
+variable {R ε}
+
+@[simp]
+theorem ofStarRing_conj (r : R) : (ofStarRing R ε).conj r = star r := by
+  rw [← unop_toRingEquiv]
+  simp only [ofStarRing, starRingEquiv_apply, MulOpposite.unop_op]
+
+@[simp]
+theorem ofStarRing_unit : (ofStarRing R ε).unit = Units.map (Int.castRingHom R : ℤ →* R) ε :=
+  (rfl)
+
+end StarRing
 
 end Antistructure
 

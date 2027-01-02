@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Data.Fin.Sum
+import TauCeti.Data.Matrix.Block
 
 /-!
 # The signature of a square matrix over a linearly ordered field
@@ -154,11 +155,12 @@ theorem signature_fromBlocks_zero₁₁_zero₂₂ (B : Matrix ι κ 𝕜) (C : 
     signature (fromBlocks 0 B C 0) = 0 := by
   classical
   -- the congruence by `(1 0; 0 -1)` negates the matrix
-  let P : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝕜 := fromBlocks 1 0 0 (-1)
-  have hP : IsUnit P.det := isUnit_det_of_right_inverse (B := P) (by simp [P, fromBlocks_multiply])
+  have hP : IsUnit (fromBlocks (1 : Matrix ι ι 𝕜) 0 0 (-1 : Matrix κ κ 𝕜)).det :=
+    isUnit_det_of_right_inverse (B := fromBlocks 1 0 0 (-1)) (by simp [fromBlocks_multiply])
   have h := signature_congr hP (fromBlocks 0 B C 0)
-  rw [show P * fromBlocks 0 B C 0 * Pᵀ = -fromBlocks 0 B C 0 by
-    simp [P, fromBlocks_transpose, fromBlocks_multiply, fromBlocks_neg], signature_neg] at h
+  simp only [fromBlocks_transpose, transpose_one, transpose_zero, transpose_neg] at h
+  rw [fromBlocks_one_neg_one_mul_fromBlocks_zero₁₁_zero₂₂_mul_fromBlocks_one_neg_one,
+    signature_neg] at h
   omega
 
 /-- The Gram matrix `(0 1; 1 0)` of a hyperbolic plane has signature zero. -/

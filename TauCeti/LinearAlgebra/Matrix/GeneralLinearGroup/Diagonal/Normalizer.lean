@@ -37,6 +37,8 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   arbitrary square matrix by `GeneralLinearGroup.diagonal d * permutationGL σ`.
 * `TauCeti.permutationGL_mul_mul_inv`: conjugation by a permutation matrix is reindexing along
   the permutation, `Equiv.reindexGL`.
+* `TauCeti.coe_permutationGL_mul_mul_conjTranspose`: congruence by a permutation matrix relabels
+  both indices, `P_σ M P_σᴴ = M.submatrix σ.symm σ.symm`.
 * `TauCeti.permutationGL_swap_inv`, `TauCeti.permutationGL_swap_mul_self`, and
   `TauCeti.permutationGL_swap_self`: the permutation matrix of a transposition is its own inverse,
   squares to `1`, and equals `1` when both indices coincide.
@@ -184,6 +186,16 @@ theorem permutationGL_mul_mul_inv {ι : Type*} [Fintype ι] [DecidableEq ι] (σ
   rw [coe_mul_permutationGL_apply, Units.val_mul, permutationGL_coe, Equiv.Perm.permMatrix,
     PEquiv.toMatrix_toPEquiv_mul, Equiv.coe_reindexGL]
   simp [Equiv.Perm.inv_def]
+
+/-- **Congruence by a permutation matrix relabels both indices**:
+`P_σ M P_σᴴ = M.submatrix σ.symm σ.symm` for `P_σ = permutationGL σ`. -/
+theorem coe_permutationGL_mul_mul_conjTranspose [StarRing k] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (σ : Equiv.Perm ι) (M : Matrix ι ι k) :
+    ((permutationGL σ : GL ι k) : Matrix ι ι k) * M * ((permutationGL σ : GL ι k) : Matrix ι ι k)ᴴ =
+      M.submatrix σ.symm σ.symm := by
+  rw [permutationGL_coe, conjTranspose_permMatrix, inv_inv, PEquiv.toMatrix_toPEquiv_mul,
+    PEquiv.mul_toMatrix_toPEquiv, submatrix_submatrix, Function.comp_id, Function.id_comp,
+    Equiv.Perm.inv_def]
 
 /-- The permutation matrix of a transposition is its own inverse. -/
 @[simp]

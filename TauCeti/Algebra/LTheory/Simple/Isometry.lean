@@ -9,9 +9,8 @@ public import TauCeti.Algebra.LTheory.QuadraticRel.Basic
 public import TauCeti.Algebra.LTheory.Simple.GL
 import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Matrix.ColumnRowPartitioned
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.Permutation
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.PermutationGL
 
 /-!
 # Simple isometries of split quadratic forms

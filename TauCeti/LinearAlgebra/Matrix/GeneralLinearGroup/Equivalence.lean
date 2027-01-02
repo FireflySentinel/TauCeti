@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Reindex
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 
 /-!
 # Two-sided invertible equivalence of matrices
@@ -30,6 +31,8 @@ by an invertible matrix can also be combined with nonzero scalar multiplication.
   equivalence of index types, with identity, inverse, and composition laws, membership in the
   image of a subgroup (`Equiv.mem_map_reindexGL_iff`), and invariance of the determinant over a
   commutative ring.
+* `Equiv.submatrix_mul_mul_conjTranspose`: restricting a congruence `M A Mᴴ` along a bijection `f`
+  gives the congruence of the restriction of `A` by `M` relabelled along `f`.
 -/
 
 namespace Matrix.GeneralLinearGroup
@@ -161,6 +164,16 @@ def reindexGL : GL n R ≃* GL p R :=
 theorem coe_reindexGL (M : GL n R) :
     (reindexGL e R M : Matrix p p R) = (M : Matrix n n R).submatrix e.symm e.symm :=
   (rfl)
+
+open Matrix in
+/-- **Restricting a congruence along a bijection**: restricting `M * A * Mᴴ` along `f` conjugates
+the restriction of `A` by the relabelled matrix `f.symm.reindexGL R M`. -/
+theorem submatrix_mul_mul_conjTranspose [Star R] (f : p ≃ n) (M : GL n R) (A : Matrix n n R) :
+    ((M : Matrix n n R) * A * (M : Matrix n n R)ᴴ).submatrix f f =
+      (f.symm.reindexGL R M : Matrix p p R) * A.submatrix f f *
+        (f.symm.reindexGL R M : Matrix p p R)ᴴ := by
+  rw [coe_reindexGL, Equiv.symm_symm]
+  exact (Matrix.submatrix_mul_submatrix_mul_conjTranspose _ A f f).symm
 
 /-- Reindexing along the identity equivalence is the identity. -/
 @[simp]
