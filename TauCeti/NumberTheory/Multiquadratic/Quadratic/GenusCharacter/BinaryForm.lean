@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.BinaryQuadraticForm.GenusCharacter.PrimeDiscriminant
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Reflection
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.GenusCharacter.Dirichlet
+public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
 import TauCeti.Data.Int.DivMod
 import TauCeti.Data.ZMod.Units
 
@@ -25,6 +26,20 @@ the character of the scalar.
 `binaryFormGenusChar` gives a total integer-valued character with the same evaluation rule on
 that domain. Its definition gives precedence to a represented value with character `1`.
 
+A fundamental discriminant `d` also has a genus character indexed by `d` itself rather than by a
+factorization: the form character `BinaryQuadraticForm.genusChar (fundamentalDiscriminantChar d hd)`
+of the Kronecker character `(d / ·)` modulo `|d|`. On a form of discriminant `d * e` with
+`e ≡ 0, 1 (mod 4)` it is `(d / r)` at every represented integer `r` coprime to `d`
+(`genusChar_fundamentalDiscriminantChar_eq_kroneckerSym`). Such an `r` exists exactly when the
+content of the form is coprime to `d` (`BinaryQuadraticForm.exists_isCoprime_eval_iff`), and
+otherwise the character is `0` (`BinaryQuadraticForm.genusChar_eq_zero_iff_not_isCoprime_content`).
+It is invariant under proper changes of variables
+(`BinaryQuadraticForm.IsGenusChar.genusChar_smul`). This is the genus character that Duke,
+Imamoglu and Tóth use to weight their twisted traces. For every factorization `t` of `d` into
+prime discriminants, the total character `binaryFormGenusChar t` agrees with it
+(`binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar`), on every form of discriminant
+`d * e`: definite or indefinite, primitive or not, of square or nonsquare discriminant.
+
 ## Main results
 
 * `isGenusChar_genusChar`: the bundled product character is a genus character on the
@@ -39,11 +54,19 @@ that domain. Its definition gives precedence to a represented value with charact
   the same total character, without restrictions on the indices.
 * `binaryFormGenusChar_smul`, `binaryFormGenusChar_reflected`, and `binaryFormGenusChar_smul'`:
   proper invariance, reflection invariance, and the scaling law.
+* `isGenusChar_fundamentalDiscriminantChar`: the Kronecker character of a fundamental
+  discriminant `d` is a genus character of discriminant `d * e` for `e ≡ 0, 1 (mod 4)`.
+* `genusChar_fundamentalDiscriminantChar_eq_kroneckerSym`: its form character is the Kronecker
+  symbol at any coprime represented integer.
+* `binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar`: the total character of a
+  factorization of a fundamental discriminant is the Kronecker form character.
 
 ## References
 
 * B. Gross, W. Kohnen, and D. Zagier, *Heegner points and derivatives of L-series. II*,
   Ch. I §2, pp. 508–509.
+* W. Duke, Ö. Imamoglu, and Á. Tóth, *Geometric invariants for real quadratic fields*,
+  Ann. of Math. 184 (2016), §9, p. 978.
 -/
 
 public section
@@ -289,5 +312,185 @@ theorem binaryFormGenusChar_neg {t : Finset ℤ}
     binaryFormGenusChar t (-Q) = (∏ P ∈ t, P).sign * binaryFormGenusChar t Q := by
   simpa only [neg_one_smul, genusCharFun_neg_one_eq_sign_prod ht] using
     binaryFormGenusChar_smul' ht heven he hD (-1)
+
+/-! ### The Kronecker character of a fundamental discriminant -/
+
+/-- **The Kronecker character of a fundamental discriminant is a genus character.** For a
+fundamental discriminant `d` and a cofactor `e ≡ 0, 1 (mod 4)`, the character `(d / ·)` modulo
+`|d|` is `1` at every value prime to `d` of the principal form of discriminant `d * e`, so it takes
+one value on the values prime to `d` of each form of discriminant `d * e`. The congruence on `e`
+cannot be dropped: `x² + 2y²` has discriminant `(-4) * 2` and represents `1` and `3`, at which
+`(-4 / ·)` takes the values `1` and `-1`. -/
+theorem isGenusChar_fundamentalDiscriminantChar {d : ℤ} (hd : d.IsFundamentalDiscr) {e : ℤ}
+    (he : e % 4 = 0 ∨ e % 4 = 1) : IsGenusChar (d * e) (fundamentalDiscriminantChar d hd) := by
+  obtain ⟨s, hs, heven, rfl⟩ := hd.exists_finset_primeDiscriminant
+  rw [fundamentalDiscriminantChar_eq_genusChar hd hs rfl, DirichletCharacter.changeLevel_self]
+  exact isGenusChar_genusChar hs heven he
+
+/-- **Evaluation law for the Kronecker form character.** Let `d` be a fundamental discriminant and
+`Q` a form of discriminant `d * e` with `e ≡ 0, 1 (mod 4)`. The genus character of `(d / ·)` on `Q`
+is the Kronecker symbol `(d / r)` at every represented integer `r = Q(x, y)` coprime to `d`, of
+either sign. The form may be imprimitive, definite or indefinite, and of square or zero
+discriminant. -/
+theorem genusChar_fundamentalDiscriminantChar_eq_kroneckerSym {d : ℤ}
+    (hd : d.IsFundamentalDiscr) {Q : BinaryQuadraticForm ℤ} {e : ℤ} (he : e % 4 = 0 ∨ e % 4 = 1)
+    (hD : Q.discrim = d * e) {x y : ℤ} (hcop : IsCoprime (Q.eval x y) d) :
+    BinaryQuadraticForm.genusChar (fundamentalDiscriminantChar d hd) Q =
+      kroneckerSym d (Q.eval x y) := by
+  have hχ : IsGenusChar Q.discrim (fundamentalDiscriminantChar d hd) :=
+    hD ▸ isGenusChar_fundamentalDiscriminantChar hd he
+  rw [hχ.genusChar_eq ((ZMod.isUnit_intCast_natAbs_iff_isCoprime _ _).2 hcop),
+    fundamentalDiscriminantChar_intCast]
+
+/-- **The total form character is the Kronecker form character.** Let `t` be a finite set of prime
+discriminants whose product `δ` is a fundamental discriminant, so that at most one of them is even.
+On each form `Q` of discriminant `δ * e` with `e ≡ 0, 1 (mod 4)`, the total character
+`binaryFormGenusChar t Q` is the genus character of the Kronecker character `(δ / ·)`: both are
+`0` when the content of `Q` is not coprime to `δ`, and otherwise both are `(δ / r)` at any
+represented integer `r` coprime to `δ`. No sign, definiteness or nonsquare condition is imposed,
+so this includes negative definite forms, imprimitive forms, and square and zero discriminants. -/
+theorem binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar {t : Finset ℤ}
+    (ht : ∀ P ∈ t, IsPrimeDiscriminant P) {δ : ℤ} (hδ : δ.IsFundamentalDiscr)
+    (hprod : ∏ P ∈ t, P = δ) {Q : BinaryQuadraticForm ℤ} {e : ℤ} (he : e % 4 = 0 ∨ e % 4 = 1)
+    (hD : Q.discrim = δ * e) :
+    binaryFormGenusChar t Q =
+      BinaryQuadraticForm.genusChar (fundamentalDiscriminantChar δ hδ) Q := by
+  subst hprod
+  rw [fundamentalDiscriminantChar_eq_genusChar hδ ht rfl, DirichletCharacter.changeLevel_self]
+  exact binaryFormGenusChar_eq_binaryQuadraticFormGenusChar ht
+    (fun _ hP _ hP' ↦ eq_of_isEvenPrimeDiscriminant_of_prod_eq hδ rfl hP hP') he hD
+
+/-! ### Examples
+
+Each example evaluates both characters on one form, at a represented integer coprime to `δ` or
+through the content of the form. -/
+
+private theorem isPrimeDiscriminant_neg_three : IsPrimeDiscriminant (-3) := by
+  have h := isPrimeDiscriminant_oddPrimeDiscriminant (p := 3) Nat.prime_three (by decide)
+  rwa [oddPrimeDiscriminant_of_mod_four_eq_three (by decide)] at h
+
+private theorem isPrimeDiscriminant_five : IsPrimeDiscriminant 5 := by
+  have h := isPrimeDiscriminant_oddPrimeDiscriminant (p := 5) Nat.prime_five (by decide)
+  rwa [oddPrimeDiscriminant_of_mod_four_eq_one (by decide)] at h
+
+/-- `(-4 / 3) = -1`. -/
+private theorem kroneckerSym_neg_four_three : kroneckerSym (-4) 3 = -1 := by
+  rw [← primeDiscriminantCharFun_eq_kroneckerSym isPrimeDiscriminant_neg_four,
+    primeDiscriminantCharFun_neg_four]
+  decide
+
+-- At `Δ = -20 = (-4) * 5`, `x² + 5y²` represents `1` and `2x² + 2xy + 3y²` represents `3`.
+example : binaryFormGenusChar {-4} ⟨1, 0, 5⟩ = 1 ∧ BinaryQuadraticForm.genusChar
+    (fundamentalDiscriminantChar (-4) isPrimeDiscriminant_neg_four.isFundamentalDiscr)
+      ⟨1, 0, 5⟩ = 1 := by
+  rw [binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar (by simp)
+      isPrimeDiscriminant_neg_four.isFundamentalDiscr (by simp) (e := 5) (by decide) (by decide),
+    and_self, genusChar_fundamentalDiscriminantChar_eq_kroneckerSym _ (e := 5) (by decide)
+      (by decide) (x := 1) (y := 0) (by rw [eval_one_zero]; exact isCoprime_one_left),
+    eval_one_zero, kroneckerSym_one_right]
+
+example : binaryFormGenusChar {-4} ⟨2, 2, 3⟩ = -1 ∧ BinaryQuadraticForm.genusChar
+    (fundamentalDiscriminantChar (-4) isPrimeDiscriminant_neg_four.isFundamentalDiscr)
+      ⟨2, 2, 3⟩ = -1 := by
+  rw [binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar (by simp)
+      isPrimeDiscriminant_neg_four.isFundamentalDiscr (by simp) (e := 5) (by decide) (by decide),
+    and_self, genusChar_fundamentalDiscriminantChar_eq_kroneckerSym _ (e := 5) (by decide)
+      (by decide) (x := 0) (y := 1)
+      (by rw [eval_zero_one, Int.isCoprime_iff_gcd_eq_one]; decide),
+    eval_zero_one, kroneckerSym_neg_four_three]
+
+-- At `Δ = 12 = (-4) * (-3)`, `3x² - y²` represents `3`.
+example : binaryFormGenusChar {-4} ⟨3, 0, -1⟩ = -1 ∧ BinaryQuadraticForm.genusChar
+    (fundamentalDiscriminantChar (-4) isPrimeDiscriminant_neg_four.isFundamentalDiscr)
+      ⟨3, 0, -1⟩ = -1 := by
+  rw [binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar (by simp)
+      isPrimeDiscriminant_neg_four.isFundamentalDiscr (by simp) (e := -3) (by decide)
+      (by decide),
+    and_self, genusChar_fundamentalDiscriminantChar_eq_kroneckerSym _ (e := -3) (by decide)
+      (by decide) (x := 1) (y := 0)
+      (by rw [eval_one_zero, Int.isCoprime_iff_gcd_eq_one]; decide),
+    eval_one_zero, kroneckerSym_neg_four_three]
+
+-- At `Δ = 48 = (-3) * (-16)`, `x² - 12y²` represents `1`, and the imprimitive form `2x² - 6y²`,
+-- whose content `2` is coprime to `3`, represents `2`, where `(-3 / 2) = -1`.
+example : binaryFormGenusChar {-3} ⟨1, 0, -12⟩ = 1 ∧ BinaryQuadraticForm.genusChar
+    (fundamentalDiscriminantChar (-3) isPrimeDiscriminant_neg_three.isFundamentalDiscr)
+      ⟨1, 0, -12⟩ = 1 := by
+  rw [binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar
+      (by simpa using isPrimeDiscriminant_neg_three)
+      isPrimeDiscriminant_neg_three.isFundamentalDiscr (by simp) (e := -16) (by decide)
+      (by decide),
+    and_self, genusChar_fundamentalDiscriminantChar_eq_kroneckerSym _ (e := -16) (by decide)
+      (by decide) (x := 1) (y := 0) (by rw [eval_one_zero]; exact isCoprime_one_left),
+    eval_one_zero, kroneckerSym_one_right]
+
+example : binaryFormGenusChar {-3} ⟨2, 0, -6⟩ = -1 ∧ BinaryQuadraticForm.genusChar
+    (fundamentalDiscriminantChar (-3) isPrimeDiscriminant_neg_three.isFundamentalDiscr)
+      ⟨2, 0, -6⟩ = -1 := by
+  rw [binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar
+      (by simpa using isPrimeDiscriminant_neg_three)
+      isPrimeDiscriminant_neg_three.isFundamentalDiscr (by simp) (e := -16) (by decide)
+      (by decide),
+    and_self, genusChar_fundamentalDiscriminantChar_eq_kroneckerSym _ (e := -16) (by decide)
+      (by decide) (x := 1) (y := 0)
+      (by rw [eval_one_zero, Int.isCoprime_iff_gcd_eq_one]; decide),
+    eval_one_zero, kroneckerSym_two_right]
+  decide
+
+-- At the square discriminant `Δ = 25 = 5 * 5`, `x² + xy - 6y²` represents `1`, `2x² + xy - 3y²`
+-- represents `2`, where `(5 / 2) = -1`, and the content of `5x² + 5xy` is `5`.
+example : binaryFormGenusChar {5} ⟨1, 1, -6⟩ = 1 ∧ BinaryQuadraticForm.genusChar
+    (fundamentalDiscriminantChar 5 isPrimeDiscriminant_five.isFundamentalDiscr)
+      ⟨1, 1, -6⟩ = 1 := by
+  rw [binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar
+      (by simpa using isPrimeDiscriminant_five)
+      isPrimeDiscriminant_five.isFundamentalDiscr (by simp) (e := 5) (by decide) (by decide),
+    and_self, genusChar_fundamentalDiscriminantChar_eq_kroneckerSym _ (e := 5) (by decide)
+      (by decide) (x := 1) (y := 0) (by rw [eval_one_zero]; exact isCoprime_one_left),
+    eval_one_zero, kroneckerSym_one_right]
+
+example : binaryFormGenusChar {5} ⟨2, 1, -3⟩ = -1 ∧ BinaryQuadraticForm.genusChar
+    (fundamentalDiscriminantChar 5 isPrimeDiscriminant_five.isFundamentalDiscr)
+      ⟨2, 1, -3⟩ = -1 := by
+  rw [binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar
+      (by simpa using isPrimeDiscriminant_five)
+      isPrimeDiscriminant_five.isFundamentalDiscr (by simp) (e := 5) (by decide) (by decide),
+    and_self, genusChar_fundamentalDiscriminantChar_eq_kroneckerSym _ (e := 5) (by decide)
+      (by decide) (x := 1) (y := 0)
+      (by rw [eval_one_zero, Int.isCoprime_iff_gcd_eq_one]; decide),
+    eval_one_zero, kroneckerSym_two_right]
+  decide
+
+example : binaryFormGenusChar {5} ⟨5, 5, 0⟩ = 0 ∧ BinaryQuadraticForm.genusChar
+    (fundamentalDiscriminantChar 5 isPrimeDiscriminant_five.isFundamentalDiscr)
+      ⟨5, 5, 0⟩ = 0 := by
+  rw [binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar
+      (by simpa using isPrimeDiscriminant_five)
+      isPrimeDiscriminant_five.isFundamentalDiscr (by simp) (e := 5) (by decide) (by decide),
+    and_self, genusChar_eq_zero_iff_not_isCoprime_content (by decide), content_def,
+    Int.isCoprime_iff_gcd_eq_one]
+  decide
+
+-- At `Δ = 1` with no factors, the form `xy`, whose leading coefficient is `0`, represents `1` at
+-- `(1, 1)`.
+example : binaryFormGenusChar ∅ ⟨0, 1, 0⟩ = 1 ∧ BinaryQuadraticForm.genusChar
+    (fundamentalDiscriminantChar 1 Int.isFundamentalDiscr_one) ⟨0, 1, 0⟩ = 1 := by
+  rw [binaryFormGenusChar_eq_genusChar_fundamentalDiscriminantChar (by simp)
+      Int.isFundamentalDiscr_one (by simp) (e := 1) (by decide) (by decide),
+    and_self, genusChar_fundamentalDiscriminantChar_eq_kroneckerSym _ (e := 1) (by decide)
+      (by decide) (x := 1) (y := 1) isCoprime_one_right, kroneckerSym_one_left]
+
+-- The cofactor condition of `isGenusChar_fundamentalDiscriminantChar` cannot be dropped: at
+-- `-8 = (-4) * 2`, the principal form `x² + 2y²` represents `3`, where `(-4 / 3) = -1`.
+example : ¬ IsGenusChar ((-4) * 2)
+    (fundamentalDiscriminantChar (-4) isPrimeDiscriminant_neg_four.isFundamentalDiscr) := by
+  intro h
+  have hval : (principalForm ((-4) * 2)).eval 1 1 = 3 := by
+    rw [show (-4 : ℤ) * 2 = 4 * -2 by norm_num, principalForm_four_mul, eval_mk]
+    norm_num
+  have h3 := isGenusChar_iff.mp h 1 1 ((ZMod.isUnit_intCast_natAbs_iff_isCoprime _ _).2
+    (by rw [hval, Int.isCoprime_iff_gcd_eq_one]; decide))
+  rw [fundamentalDiscriminantChar_intCast, hval, kroneckerSym_neg_four_three] at h3
+  exact absurd h3 (by decide)
 
 end TauCeti.Multiquadratic

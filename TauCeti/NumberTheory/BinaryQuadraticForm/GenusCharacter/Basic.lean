@@ -91,6 +91,25 @@ theorem genusChar_eq_zero {χ : MulChar (ZMod n) R} {f : BinaryQuadraticForm ℤ
   rw [genusChar_def]
   exact χ.map_nonunit (hf _ _)
 
+/-- For a character with values in a nontrivial ring, the genus character of `f` is `0` exactly
+when `f` takes no value prime to `n`: at a value prime to `n` the character is a unit. -/
+theorem genusChar_eq_zero_iff [Nontrivial R] {χ : MulChar (ZMod n) R}
+    {f : BinaryQuadraticForm ℤ} :
+    genusChar χ f = 0 ↔ ∀ x y : ℤ, ¬ IsUnit ((f.eval x y : ℤ) : ZMod n) := by
+  refine ⟨fun h x y hxy ↦ ?_, genusChar_eq_zero⟩
+  rw [genusChar_def] at h
+  exact ((Classical.epsilon_spec (p := fun v : ℤ × ℤ ↦ IsUnit ((f.eval v.1 v.2 : ℤ) : ZMod n))
+    ⟨(x, y), hxy⟩).map χ).ne_zero h
+
+/-- **Content law.** For a character with values in a nontrivial ring and a nonzero modulus `n`,
+the genus character of `f` is `0` exactly when the content of `f` is not coprime to `n`. No
+hypothesis on the discriminant of `f` is needed. -/
+@[simp] theorem genusChar_eq_zero_iff_not_isCoprime_content [Nontrivial R] {χ : MulChar (ZMod n) R}
+    (hn : n ≠ 0) {f : BinaryQuadraticForm ℤ} :
+    genusChar χ f = 0 ↔ ¬ IsCoprime (f.content : ℤ) n := by
+  rw [genusChar_eq_zero_iff, ← f.exists_isCoprime_eval_iff (Int.natCast_ne_zero.mpr hn)]
+  simp only [ZMod.isUnit_intCast_iff_isCoprime, isCoprime_comm, not_exists]
+
 /-- A primitive form takes a value prime to any nonzero `n` (Cox, Lemma 2.25). -/
 theorem IsPrimitive.exists_isUnit_eval {f : BinaryQuadraticForm ℤ} (hf : f.IsPrimitive)
     (hn : n ≠ 0) : ∃ x y : ℤ, IsUnit ((f.eval x y : ℤ) : ZMod n) := by
