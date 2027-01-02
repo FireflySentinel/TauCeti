@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 
 /-!
 # Contiguous block sums of invertible matrices and their `K₁` classes
@@ -54,6 +56,8 @@ permutation matrix.
 * `TauCeti.blockSumGL_map`: block sum commutes with ring homomorphisms applied to entries.
 * `TauCeti.det_blockSumGL`: over a commutative ring, `det (g ⊞ h) = det g * det h`.
 * `TauCeti.coe_blockSumGL_mem_unitary`: the block sum of unitary matrices is unitary.
+* `TauCeti.coe_blockSumGL_mul_mul_conjTranspose`: congruence by `g ⊞ h` of a relabelled
+  block-diagonal matrix `M ⊕ N` is the relabelled block sum of `g M gᴴ` and `h N hᴴ`.
 * `TauCeti.reindexGL_finAddFlip_blockSumGL`, `TauCeti.permutationGL_mul_blockSumGL_mul_inv`:
   swapping the two blocks of `g ⊞ h` gives `h ⊞ g`, and at a common size this is conjugation by
   the block-swap permutation matrix.
@@ -255,6 +259,20 @@ theorem coe_blockSumGL_mem_unitary [StarRing A] {u : GL (Fin m) A × GL (Fin n) 
     (blockSumGL A u : Matrix (Fin (m + n)) (Fin (m + n)) A) ∈ unitary _ := by
   rw [coe_blockSumGL]
   exact (reindex_fromBlocks_zero_zero_mem_unitary_iff _).2 ⟨hu₁, hu₂⟩
+
+/-- **Congruence by a block sum is blockwise congruence**: conjugating the relabelled
+block-diagonal matrix `M ⊕ N` by `g ⊞ h` gives the relabelled block sum of `g M gᴴ` and
+`h N hᴴ`. -/
+theorem coe_blockSumGL_mul_mul_conjTranspose [StarRing A] (g : GL (Fin m) A) (h : GL (Fin n) A)
+    (M : Matrix (Fin m) (Fin m) A) (N : Matrix (Fin n) (Fin n) A) :
+    (blockSumGL A (g, h) : Matrix (Fin (m + n)) (Fin (m + n)) A) *
+        (fromBlocks M 0 0 N).submatrix finSumFinEquiv.symm finSumFinEquiv.symm *
+        (blockSumGL A (g, h) : Matrix (Fin (m + n)) (Fin (m + n)) A)ᴴ =
+      (fromBlocks ((g : Matrix (Fin m) (Fin m) A) * M * (g : Matrix (Fin m) (Fin m) A)ᴴ) 0 0
+        ((h : Matrix (Fin n) (Fin n) A) * N * (h : Matrix (Fin n) (Fin n) A)ᴴ)).submatrix
+        finSumFinEquiv.symm finSumFinEquiv.symm := by
+  rw [coe_blockSumGL, reindex_apply, submatrix_mul_submatrix_mul_conjTranspose,
+    fromBlocks_mul_fromBlocks_mul_conjTranspose_fromBlocks]
 
 /-- Swapping the two blocks: relabelling the indices of `g ⊞ h` along
 `finAddFlip : Fin (m + n) ≃ Fin (n + m)` gives `h ⊞ g`. -/

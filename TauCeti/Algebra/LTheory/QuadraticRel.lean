@@ -44,6 +44,8 @@ involution `a ↦ ε a*` in `TauCeti.Algebra.LTheory.QuadraticRel.FormParameter`
 
 * `TauCeti.quadraticRel_iff`: two matrices are related exactly when they have the same
   symmetrization and the same quadratic refinement.
+* `TauCeti.hyperbolicMatrix_submatrix_castAdd_castAdd` and its three companions: the blocks `0`,
+  `1`, `0` and `0` of the hyperbolic split form.
 * `TauCeti.quadraticRel_mul_mul_conjTranspose_iff`: an invertible change of basis can be moved to
   the other side of the relation as its inverse.
 * `Matrix.splitQuadraticRefinement_add_right`, `Matrix.splitQuadraticRefinement_smul_right`: the
@@ -382,20 +384,30 @@ theorem hyperbolicMatrix_eq_submatrix (R : Type*) [Zero R] [One R] (r : ℕ) :
   (rfl)
 
 /-- The upper left block of the hyperbolic split form is zero. -/
+@[simp]
 theorem hyperbolicMatrix_submatrix_castAdd_castAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
     (hyperbolicMatrix R r).submatrix (Fin.castAdd r) (Fin.castAdd r) = 0 := by
   ext i j
   simp [hyperbolicMatrix_eq_submatrix]
 
 /-- The upper right block of the hyperbolic split form is the identity. -/
+@[simp]
 theorem hyperbolicMatrix_submatrix_castAdd_natAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
     (hyperbolicMatrix R r).submatrix (Fin.castAdd r) (Fin.natAdd r) = 1 := by
   ext i j
   simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
 
 /-- The lower left block of the hyperbolic split form is zero. -/
+@[simp]
 theorem hyperbolicMatrix_submatrix_natAdd_castAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
     (hyperbolicMatrix R r).submatrix (Fin.natAdd r) (Fin.castAdd r) = 0 := by
+  ext i j
+  simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
+
+/-- The lower right block of the hyperbolic split form is zero: the second summand is isotropic. -/
+@[simp]
+theorem hyperbolicMatrix_submatrix_natAdd_natAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
+    (hyperbolicMatrix R r).submatrix (Fin.natAdd r) (Fin.natAdd r) = 0 := by
   ext i j
   simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
 

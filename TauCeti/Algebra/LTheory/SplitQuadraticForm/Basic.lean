@@ -315,19 +315,6 @@ theorem IsIsometry.neg {F G : SplitQuadraticForm R ε X r} {A : GL (Fin r) R}
   rw [neg_ψ, neg_ψ, Matrix.mul_neg, Matrix.neg_mul]
   exact h.quadraticRel.neg
 
-/-- Congruence by the block sum `blockSumGL R (A, B)` of a block-diagonal matrix indexed by
-`Fin (r + s)` is the block sum of the congruences by `A` and by `B`. -/
-private theorem coe_blockSumGL_mul_mul_conjTranspose (A : GL (Fin r) R) (B : GL (Fin s) R)
-    (M : Matrix (Fin r) (Fin r) R) (N : Matrix (Fin s) (Fin s) R) :
-    (blockSumGL R (A, B) : Matrix (Fin (r + s)) (Fin (r + s)) R) *
-        (fromBlocks M 0 0 N).submatrix finSumFinEquiv.symm finSumFinEquiv.symm *
-        (blockSumGL R (A, B) : Matrix (Fin (r + s)) (Fin (r + s)) R)ᴴ =
-      (fromBlocks ((A : Matrix (Fin r) (Fin r) R) * M * (A : Matrix (Fin r) (Fin r) R)ᴴ) 0 0
-        ((B : Matrix (Fin s) (Fin s) R) * N * (B : Matrix (Fin s) (Fin s) R)ᴴ)).submatrix
-        finSumFinEquiv.symm finSumFinEquiv.symm := by
-  rw [coe_blockSumGL, reindex_apply, submatrix_mul_submatrix_mul_conjTranspose,
-    fromBlocks_mul_fromBlocks_mul_conjTranspose_fromBlocks]
-
 /-- The block sum of `X`-isometries `A : F → F'` and `B : G → G'` is an `X`-isometry from
 `F ⊕ G` to `F' ⊕ G'`. -/
 theorem IsIsometry.sum {F F' : SplitQuadraticForm R ε X r} {G G' : SplitQuadraticForm R ε X s}
