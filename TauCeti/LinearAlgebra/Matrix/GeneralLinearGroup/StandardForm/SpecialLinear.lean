@@ -60,7 +60,7 @@ theorem Ideal.StandardForm.exists_det_eq_one (hn : 2 ≤ n) {g : GL (Fin (n + 1)
     rw [← s.mul_eq, map_mul, map_mul, det_leftCornerGL, det_rightCornerGL] at hg
     simpa [u, eq_inv_iff_mul_eq_one, mul_comm] using hg
   have hu : u ∈ (Units.map (Ideal.Quotient.mk I : A →* A ⧸ I)).ker := by
-    rw [← GeneralLinearGroup.map_det_ker_map_quotientMk (n := Fin n)]
+    rw [← GeneralLinearGroup.map_det_ker_map (n := Fin n)]
     exact inv_mem (Subgroup.mem_map_of_mem _ s.a.property)
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   let w : Fin (m + 1) → Aˣ := Pi.mulSingle 0 u

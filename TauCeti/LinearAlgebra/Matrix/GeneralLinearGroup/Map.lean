@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.GeneralLinearGroup.upperRightHom` occurs in the statement of `map_upperRightHom`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
--- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
+-- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map`.
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.Intertwining
@@ -79,8 +79,11 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
   exactly when its scalar is congruent to `1`, for nonempty `n`.
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
-* `Matrix.GeneralLinearGroup.map_det_ker_map_quotientMk`: the determinants of that kernel are the
-  units congruent to `1` modulo `I`.
+* `Subgroup.map_det_map_generalLinearGroupMap`: change of scalars commutes with taking the
+  determinant image of a subgroup.
+* `Matrix.GeneralLinearGroup.map_det_ker_map`: the determinants of the kernel of a change of scalars
+  along `f` are the units in the kernel of `f`; for reduction modulo `I`, the units congruent to `1`
+  modulo `I`.
 * `Matrix.GeneralLinearGroup.map_upperRightHom`: change of scalars sends the unipotent matrix
   `[[1, b], [0, 1]]` to the unipotent matrix with entry `f b`.
 * `Matrix.GeneralLinearGroup.map_mem_glpos_iff`: a monotone ring hom preserves and reflects
@@ -405,20 +408,31 @@ theorem ker_map_quotientMk_mono {I J : Ideal R} (h : I ≤ J) :
       (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk J)).ker := fun _ hg ↦
   (mem_ker_map_quotientMk_iff J).2 fun i j ↦ h ((mem_ker_map_quotientMk_iff I).1 hg i j)
 
-/-- **The determinants of the principal level are the units congruent to `1`**: for a nonempty
-finite index type `n`, the image under `det` of `ker(GL_n(R) → GL_n(R ⧸ I))` is
-`ker(Rˣ → (R ⧸ I)ˣ)`. -/
-theorem map_det_ker_map_quotientMk [Nonempty n] (I : Ideal R) :
-    (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker.map det =
-      (Units.map (Ideal.Quotient.mk I : R →* R ⧸ I)).ker := by
-  -- `≤`: the determinant commutes with reduction; `≥`: a diagonal matrix with a single entry `u`.
+/-- **The determinant image commutes with change of scalars**: the determinant image of the image
+of a subgroup `H` of `GL n R` along `f` is the image along `f` of the determinant image of `H`. -/
+theorem _root_.Subgroup.map_det_map_generalLinearGroupMap (H : Subgroup (GL n R)) (f : R →+* S) :
+    (H.map (map f)).map det = (H.map det).map (Units.map (f : R →* S)) := by
+  rw [Subgroup.map_map, Subgroup.map_map]
+  congr 1
+  exact MonoidHom.ext (GeneralLinearGroup.map_det f)
+
+/-- **The determinants of the kernel of a change of scalars are the units in the kernel**: for a
+nonempty finite index type `n` and a ring hom `f : R →+* S`, the image under `det` of
+`ker(GL_n(R) → GL_n(S))` is `ker(Rˣ → Sˣ)`. For reduction `R → R ⧸ I` modulo an ideal, the
+kernel on the left is the principal congruence level of `I`, and the units on the right are those
+congruent to `1` modulo `I`. -/
+theorem map_det_ker_map [Nonempty n] (f : R →+* S) :
+    (Matrix.GeneralLinearGroup.map (n := n) f).ker.map det = (Units.map (f : R →* S)).ker := by
+  -- `≤`: the determinant commutes with `f`; `≥`: a diagonal matrix with a single entry `u`.
   refine le_antisymm ?_ fun u hu ↦ ?_
   · rintro _ ⟨g, hg, rfl⟩
     rw [MonoidHom.mem_ker, ← GeneralLinearGroup.map_det, MonoidHom.mem_ker.mp hg, map_one]
   · let i : n := Classical.arbitrary n
-    refine ⟨Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i u), ?_, by
-      rw [TauCeti.det_diagGL, Fintype.prod_pi_mulSingle' i]⟩
-    refine (diagGL_mem_ker_map_quotientMk_iff I).2 fun j ↦ ?_
+    refine ⟨Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i u), MonoidHom.mem_ker.mpr ?_,
+      TauCeti.det_diagGL_mulSingle i u⟩
+    rw [TauCeti.map_diagGL, ← map_one Matrix.GeneralLinearGroup.diagonal]
+    congr 1
+    ext1 j
     rcases eq_or_ne j i with rfl | hj
     · simpa using hu
     · simp [hj]

@@ -182,10 +182,8 @@ theorem det_integralGL (g : GL ι (integralAdeles R K)) :
 theorem map_det_map_integralGL (H : Subgroup (GL ι (integralAdeles R K))) :
     (H.map (integralGL K ι)).map Matrix.GeneralLinearGroup.det =
       (H.map Matrix.GeneralLinearGroup.det).map
-        (Units.map ((integralAdeles R K).val.toRingHom : integralAdeles R K →* 𝔸ᶠ[R, K])) := by
-  rw [Subgroup.map_map, Subgroup.map_map]
-  congr 1
-  exact MonoidHom.ext fun g ↦ det_integralGL g
+        (Units.map ((integralAdeles R K).val.toRingHom : integralAdeles R K →* 𝔸ᶠ[R, K])) :=
+  H.map_det_map_generalLinearGroupMap _
 
 variable (K ι) in
 /-- **`det GL_n(Ô) = Ô^×`** for `n ≥ 1`: the determinants of the integral matrices are the

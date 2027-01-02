@@ -37,6 +37,7 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
   determinant is invariant under conjugation by `GL n R`.
 * `Matrix.GeneralLinearGroup.forall_conj_eq_iff_exists_scalar_mul_eq`: two elements of `GL n R`
   induce the same conjugation of `GL n R` exactly when they differ by a unit scalar.
+* `Subgroup.map_det_comap_conj`: conjugate subgroups of `GL n R` have the same determinant image.
 * `Matrix.GeneralLinearGroup.conj_sub_mulVec_mulVec` expresses the action of
   `g * B * g⁻¹ - B` on `g *ᵥ v` as the action of `g * B - B * g` on `v`.
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec_of_eq_mul_mul_inv`: if `A = g * B * g⁻¹` then
@@ -268,6 +269,17 @@ theorem forall_conj_eq_iff_exists_scalar_mul_eq {g h : GL n R} :
     calc scalar n u * h * x * (scalar n u * h)⁻¹
         = scalar n u * (h * x * h⁻¹) * (scalar n u)⁻¹ := by group
       _ = h * x * h⁻¹ := by rw [scalar_commute, mul_inv_cancel_right]
+
+/-- **The determinant image is invariant under conjugation**, since `Rˣ` is commutative: the
+conjugate `g⁻¹ H g` of a subgroup `H` of `GL n R` has the same determinant image as `H`. -/
+@[simp]
+theorem _root_.Subgroup.map_det_comap_conj (H : Subgroup (GL n R)) (g : GL n R) :
+    (H.comap (MulAut.conj g : GL n R →* GL n R)).map det = H.map det := by
+  -- `x ↦ g⁻¹ x g` maps `H` onto `g⁻¹ H g` and does not change the determinant.
+  rw [Subgroup.comap_equiv_eq_map_symm, Subgroup.map_map]
+  congr 1
+  ext x : 1
+  simp [mul_assoc, mul_left_comm]
 
 end Matrix.GeneralLinearGroup
 

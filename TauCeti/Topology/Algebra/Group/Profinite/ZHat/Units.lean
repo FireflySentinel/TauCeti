@@ -295,13 +295,8 @@ theorem ker_unitsMap_toZMod_le_ker_unitsMap_toZMod_iff_totient_eq {m n : ℕ+}
       (m : ℕ).totient = (n : ℕ).totient := by
   have hnm := ker_unitsMap_toZMod_le_ker_unitsMap_toZMod.{u} h
   rw [← index_ker_unitsMap_toZMod.{u} m, ← index_ker_unitsMap_toZMod.{u} n]
-  refine ⟨fun hmn ↦ congrArg Subgroup.index (le_antisymm hmn hnm), fun hidx ↦ ?_⟩
-  -- The nested subgroups have the same finite index, so their relative index is one.
-  have hrel := Subgroup.relIndex_mul_index hnm
-  rw [← hidx] at hrel
-  refine Subgroup.relIndex_eq_one.mp ((mul_eq_right₀ ?_).mp hrel)
-  rw [index_ker_unitsMap_toZMod]
-  exact (Nat.totient_pos.mpr m.pos).ne'
+  exact ⟨fun hmn ↦ congrArg Subgroup.index (le_antisymm hmn hnm),
+    fun hidx ↦ (Subgroup.eq_of_index_dvd_index hnm (dvd_of_eq hidx.symm)).ge⟩
 
 end zHat
 
