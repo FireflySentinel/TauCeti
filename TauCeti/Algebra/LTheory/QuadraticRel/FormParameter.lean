@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.LTheory.QuadraticRel
+public import TauCeti.Algebra.LTheory.QuadraticRel.Basic
 public import TauCeti.Algebra.Module.Involution.FormParameter.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
