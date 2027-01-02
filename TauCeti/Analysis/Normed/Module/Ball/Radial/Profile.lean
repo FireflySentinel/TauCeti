@@ -126,15 +126,6 @@ theorem radialProfile_mem_uIcc_of_mem_left (hbd : b < d) (h₁ : a ≤ r) (h₂ 
   convert h using 1
   ring
 
-/-- For `a < b` and `r ∈ [b, d]`, the profile takes values between `c` and `d`. -/
-theorem radialProfile_mem_uIcc_of_mem_right (hab : a < b) (h₁ : b ≤ r) (h₂ : r ≤ d) :
-    radialProfile a b c d r ∈ uIcc c d := by
-  have h := radialProfile_mem_uIcc_of_mem_left (a := -d) (b := -b) (c := -c) (d := -a) (r := -r)
-    (neg_lt_neg hab) (neg_le_neg h₂) (neg_le_neg h₁)
-  rw [radialProfile_neg] at h
-  rw [uIcc_comm]
-  simpa [mem_uIcc, neg_le_neg_iff, and_comm, or_comm] using h
-
 private theorem radialProfile_radialProfile_of_mem_left (hab : a < b) (hbd : b < d) (hac : a < c)
     (hcd : c < d) (h₁ : a ≤ r) (h₂ : r ≤ b) :
     radialProfile a c b d (radialProfile a b c d r) = r := by

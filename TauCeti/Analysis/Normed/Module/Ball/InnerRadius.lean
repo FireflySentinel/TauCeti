@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 
 /-!
 # The inner radius of a map on a sphere
@@ -40,7 +41,7 @@ open scoped Pointwise
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [SeminormedAddCommGroup F]
   {k : E → F} {a : ℝ}
 
 /-- The distance from the origin to the image under `k` of the sphere `a • sphere 0 1`. For
@@ -56,10 +57,6 @@ theorem innerRadius_eq_sInf (k : E → F) (a : ℝ) :
     innerRadius k a = sInf ((fun u => ‖k (a • u)‖) '' sphere (0 : E) 1) := by
   rw [innerRadius_def, infDist_eq_iInf, ← sInf_image', ← image_smul, image_image, image_image]
   simp only [dist_zero_left]
-
-private theorem smul_sphere_zero_one [Nontrivial E] {a : ℝ} (ha : 0 ≤ a) :
-    a • sphere (0 : E) 1 = sphere 0 a := by
-  rw [smul_sphere a (0 : E) zero_le_one, smul_zero, Real.norm_of_nonneg ha, mul_one]
 
 /-- On a trivial space every inner radius is `0`. -/
 @[simp]
@@ -78,7 +75,7 @@ theorem innerRadius_le {x : E} (hx : ‖x‖ = a) : innerRadius k a ≤ ‖k x�
   · rw [innerRadius_of_subsingleton]
     exact norm_nonneg _
   have h : x ∈ a • sphere (0 : E) 1 := by
-    rw [smul_sphere_zero_one ha]
+    rw [smul_unitSphere_of_nonneg ha]
     exact mem_sphere_zero_iff_norm.mpr hx
   exact (infDist_le_dist_of_mem (mem_image_of_mem k h)).trans_eq (dist_zero_left _)
 
@@ -92,7 +89,7 @@ theorem innerRadius_zero (h0 : k 0 = 0) : innerRadius k 0 = 0 :=
 of the values on the sphere. -/
 theorem le_innerRadius_iff [Nontrivial E] (ha : 0 ≤ a) {r : ℝ} :
     r ≤ innerRadius k a ↔ ∀ x : E, ‖x‖ = a → r ≤ ‖k x‖ := by
-  rw [innerRadius_def, smul_sphere_zero_one ha,
+  rw [innerRadius_def, smul_unitSphere_of_nonneg ha,
     le_infDist ((NormedSpace.sphere_nonempty.mpr ha).image k), forall_mem_image]
   simp only [mem_sphere_zero_iff_norm, dist_zero_left]
 
@@ -103,13 +100,13 @@ theorem exists_innerRadius_eq [Nontrivial E] (ha : 0 ≤ a) (hk : IsCompact (k '
   obtain ⟨_, ⟨x, hx, rfl⟩, h⟩ :=
     hk.exists_infDist_eq_dist ((NormedSpace.sphere_nonempty.mpr ha).image k) 0
   refine ⟨x, mem_sphere_zero_iff_norm.mp hx, ?_⟩
-  rw [innerRadius_def, smul_sphere_zero_one ha, h, dist_zero_left]
+  rw [innerRadius_def, smul_unitSphere_of_nonneg ha, h, dist_zero_left]
 
 /-- On a nontrivial space the inner radius is positive if the image of the sphere of radius `a ≥ 0`
 is closed and `k` does not vanish on that sphere. -/
 theorem innerRadius_pos [Nontrivial E] (ha : 0 ≤ a) (hk : IsClosed (k '' sphere 0 a))
     (h0 : ∀ x ∈ sphere (0 : E) a, k x ≠ 0) : 0 < innerRadius k a := by
-  rw [innerRadius_def, smul_sphere_zero_one ha,
+  rw [innerRadius_def, smul_unitSphere_of_nonneg ha,
     ← hk.notMem_iff_infDist_pos ((NormedSpace.sphere_nonempty.mpr ha).image k)]
   rintro ⟨x, hx, hkx⟩
   exact h0 x hx hkx
@@ -133,7 +130,7 @@ end TauCeti
 continuous nonnegative function and the maps are jointly continuous on the spheres of these
 radii. -/
 theorem Continuous.innerRadius {E F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [ProperSpace E] [NormedAddCommGroup F] [TopologicalSpace P] {k : P → E → F} {a : P → ℝ}
+    [ProperSpace E] [SeminormedAddCommGroup F] [TopologicalSpace P] {k : P → E → F} {a : P → ℝ}
     (ha : Continuous a) (ha0 : ∀ p, 0 ≤ a p)
     (hk : ContinuousOn (fun w : P × E => k w.1 w.2) {w | ‖w.2‖ = a w.1}) :
     Continuous fun p => TauCeti.innerRadius (k p) (a p) := by

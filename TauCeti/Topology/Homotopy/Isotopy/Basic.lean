@@ -10,6 +10,7 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.Maps.Basic
 import TauCeti.Data.Set.Function
 import TauCeti.Topology.Homeomorph.Prod
+import TauCeti.Topology.Homeomorph.Family
 
 /-!
 # Isotopy and ambient isotopy
@@ -49,6 +50,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   `I × Y` associated with an ambient isotopy.
 * `Homeomorph.toAmbientIsotopy`: the ambient isotopy given by the spatial projection of a
   homeomorphism of `I × Y` that preserves time and fixes the time-zero slice.
+* `TauCeti.AmbientIsotopy.slice`, `TauCeti.AmbientIsotopy.ofFamily`: an ambient isotopy of `P × E`
+  preserving `P` is a family, parametrised by `P`, of isotopies of `E` starting at the identity.
 * `TauCeti.AmbientIsotopy.ofContinuousFamily`: the ambient isotopy built from a family of
   homeomorphisms `F : I → Y ≃ₜ Y` whose forward and inverse evaluations are jointly continuous
   and whose time-zero slice is the identity.
@@ -644,5 +647,94 @@ theorem final_ofIsotopy_apply (x : X) : (ofIsotopy f₀ F htotal).final (f₀ x)
 end AmbientIsotopy
 
 end OfHomeomorph
+
+namespace AmbientIsotopy
+
+section ParameterPreserving
+
+variable {P E : Type*} [TopologicalSpace P] [TopologicalSpace E]
+
+/-- The homeomorphism of `E` which a parameter preserving ambient isotopy of `P × E` induces on the
+fibre over `p` at time `t`. -/
+noncomputable def slice (Φ : AmbientIsotopy (P × E)) (hΦ : ∀ t w, (Φ.toContinuousMap (t, w)).1 =
+    w.1) (t : I)
+    (p : P) : E ≃ₜ E where
+  toFun x := (Φ.homeomorph t (p, x)).2
+  invFun y := ((Φ.homeomorph t).symm (p, y)).2
+  left_inv x := by
+    have h : (p, (Φ.homeomorph t (p, x)).2) = Φ.homeomorph t (p, x) :=
+      Prod.ext (by simp [hΦ]) rfl
+    dsimp only
+    rw [h, Homeomorph.symm_apply_apply]
+  right_inv y := by
+    have h : ((Φ.homeomorph t).symm (p, y)).1 = p := by
+      have := hΦ t ((Φ.homeomorph t).symm (p, y))
+      rwa [← homeomorph_apply, Homeomorph.apply_symm_apply, eq_comm] at this
+    have h' : (p, ((Φ.homeomorph t).symm (p, y)).2) = (Φ.homeomorph t).symm (p, y) :=
+      Prod.ext h.symm rfl
+    dsimp only
+    rw [h', Homeomorph.apply_symm_apply]
+  continuous_toFun := continuous_snd.comp
+    ((Φ.homeomorph t).continuous.comp (Continuous.prodMk_right p))
+  continuous_invFun := continuous_snd.comp
+    ((Φ.homeomorph t).symm.continuous.comp (Continuous.prodMk_right p))
+
+variable (Φ : AmbientIsotopy (P × E)) (hΦ : ∀ t w, (Φ.toContinuousMap (t, w)).1 = w.1)
+
+@[simp]
+theorem slice_apply (t : I) (p : P) (x : E) :
+    Φ.slice hΦ t p x = (Φ.toContinuousMap (t, (p, x))).2 := by
+  rw [← homeomorph_apply]
+  rfl
+
+@[simp]
+theorem slice_symm_apply (t : I) (p : P) (y : E) :
+    (Φ.slice hΦ t p).symm y = ((Φ.homeomorph t).symm (p, y)).2 :=
+  (rfl)
+
+/-- The slices depend jointly continuously on the parameter, the time and the point. -/
+theorem continuous_slice : Continuous fun w : P × I × E => Φ.slice hΦ w.2.1 w.1 w.2.2 := by
+  simp only [slice_apply]
+  exact continuous_snd.comp (Φ.toContinuousMap.continuous.comp
+    ((continuous_fst.comp continuous_snd).prodMk
+      (continuous_fst.prodMk (continuous_snd.comp continuous_snd))))
+
+variable [LocallyCompactSpace E] [T2Space E] [LocallyConnectedSpace E]
+
+/-- A jointly continuous family of isotopies of `E` starting at the identity, as an ambient isotopy
+of `P × E` which preserves the parameter. -/
+noncomputable def ofFamily (φ : P → I → E ≃ₜ E) (hφ : Continuous fun w : P × I × E => φ w.1 w.2.1
+    w.2.2)
+    (h0 : ∀ p, φ p 0 = Homeomorph.refl E) : AmbientIsotopy (P × E) :=
+  have h : Continuous fun w : (I × P) × E => φ w.1.2 w.1.1 w.2 :=
+    hφ.comp ((continuous_snd.comp continuous_fst).prodMk
+      ((continuous_fst.comp continuous_fst).prodMk continuous_snd))
+  have h' : Continuous fun w : (I × P) × E => (φ w.1.2 w.1.1).symm w.2 :=
+    continuous_homeomorph_symm_eval (h := fun z : I × P => φ z.2 z.1) h
+  have hF : Continuous fun w : I × P × E => (w.2.1, φ w.2.1 w.1 w.2.2) :=
+    (continuous_fst.comp continuous_snd).prodMk (h.comp
+      ((continuous_fst.prodMk (continuous_fst.comp continuous_snd)).prodMk
+        (continuous_snd.comp continuous_snd)))
+  have hF' : Continuous fun w : I × P × E => (w.2.1, (φ w.2.1 w.1).symm w.2.2) :=
+    (continuous_fst.comp continuous_snd).prodMk (h'.comp
+      ((continuous_fst.prodMk (continuous_fst.comp continuous_snd)).prodMk
+        (continuous_snd.comp continuous_snd)))
+  ofContinuousFamily
+    (fun t => Homeomorph.prodShear (Homeomorph.refl P) (fun p => (φ p t).toEquiv)
+      (h.comp (((continuous_const (y := t)).prodMk continuous_fst).prodMk continuous_snd))
+      (h'.comp (((continuous_const (y := t)).prodMk continuous_fst).prodMk continuous_snd)))
+    hF hF' (by
+      ext w <;> simp [h0])
+
+@[simp]
+theorem ofFamily_apply (φ : P → I → E ≃ₜ E)
+    (hφ : Continuous fun w : P × I × E => φ w.1 w.2.1 w.2.2)
+    (h0 : ∀ p, φ p 0 = Homeomorph.refl E) (t : I) (w : P × E) :
+    (ofFamily φ hφ h0).toContinuousMap (t, w) = (w.1, φ w.1 t w.2) := by
+  exact (ofContinuousFamily_apply _ _ _ _ t w).trans (Homeomorph.prodShear_apply _ _ _ _ w)
+
+end ParameterPreserving
+
+end AmbientIsotopy
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Topology.MetricSpace.Basic
+public import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Connected.Basic
 
 /-!
@@ -15,14 +16,16 @@ A lower distance bound on a compact closed ball forces its open ball's image to 
 controlled preconnected ball. If a map sends an open ball to an open set and the closed ball to a
 closed set, or more generally the closure of the image of the open ball lies in the image of the
 closed ball, a preconnected set meeting the image of the open ball and missing the image of the
-boundary sphere lies in the image of the open ball (`IsPreconnected.subset_image_ball`).
+boundary sphere lies in the image of the open ball (`IsPreconnected.subset_image_ball`). For a
+real seminormed target this covers balls (`IsOpen.ball_subset_image_ball`), and gives stability of
+the image of a ball under perturbation (`IsOpen.ball_subset_image_of_dist_lt`).
 
 ## References
 
 * [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions).
 * [Poincaré Conjecture in Lean](https://github.com/frenzymath/PoincareConjecture).
 * J. M. Kister, *Microbundles are fibre bundles*, Ann. of Math. 80 (1964), 190–199.
-* `IsPreconnected.subset_image_ball` is ported from `Novikov/Microbundle/Germ.lean` of
+* The three results of that form are ported from `Novikov/Microbundle/Germ.lean` of
   <https://github.com/FireflySentinel/novikov-conjecture> at commit `e7d14b0`, by Alex Gu,
   and generalised to a pseudometric source and an arbitrary target.
 -/
@@ -45,6 +48,31 @@ theorem IsPreconnected.subset_image_ball {E F : Type*} [PseudoMetricSpace E] [To
   rcases hv' with h | ⟨z, hz, rfl⟩
   · exact h
   · exact absurd hvs (hsphere z hz)
+
+/-- A ball avoiding the image of the sphere and meeting the image of the open ball lies in the
+latter, if `k` maps the open ball to an open set and the closed ball to a closed set. -/
+theorem IsOpen.ball_subset_image_ball {E F : Type*} [PseudoMetricSpace E]
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] {k : E → F} {x : E} {r δ : ℝ} {y : F}
+    (hopen : IsOpen (k '' ball x r))
+    (hclosed : IsClosed (k '' closedBall x r)) (hmeet : (ball y δ ∩ k '' ball x r).Nonempty)
+    (hsphere : ∀ z ∈ sphere x r, k z ∉ ball y δ) : ball y δ ⊆ k '' ball x r :=
+  (convex_ball _ _).isPreconnected.subset_image_ball hopen
+    (closure_minimal (image_mono ball_subset_closedBall) hclosed) hmeet hsphere
+
+/-- Let `0 < ε` and suppose that `g` moves every point of the sphere of radius `ε` about `y₀` at
+least `δ` away from `g y₀`. Suppose that `k` maps the open ball to an open set and the closed ball
+to a closed set, is within `δ / 2` of `g` on the sphere and closer than that to `g y₀` at the
+centre. Then `k` covers the open ball of radius `δ / 2` about `g y₀`. -/
+theorem IsOpen.ball_subset_image_of_dist_lt {E F : Type*} [PseudoMetricSpace E]
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] {g k : E → F} {y₀ : E} {ε δ : ℝ}
+    (hopen : IsOpen (k '' ball y₀ ε)) (hclosed : IsClosed (k '' closedBall y₀ ε)) (hε : 0 < ε)
+    (hsep : ∀ y ∈ sphere y₀ ε, δ ≤ dist (g y) (g y₀)) (h₀ : dist (k y₀) (g y₀) < δ / 2)
+    (hsphere : ∀ y ∈ sphere y₀ ε, dist (k y) (g y) ≤ δ / 2) :
+    ball (g y₀) (δ / 2) ⊆ k '' ball y₀ ε :=
+  hopen.ball_subset_image_ball hclosed ⟨k y₀, mem_ball.mpr h₀, y₀, mem_ball_self hε, rfl⟩
+    fun y hy hv => by
+      have h := dist_triangle_left (g y) (g y₀) (k y)
+      linarith [hsep y hy, hsphere y hy, mem_ball.mp hv]
 
 namespace TauCeti
 

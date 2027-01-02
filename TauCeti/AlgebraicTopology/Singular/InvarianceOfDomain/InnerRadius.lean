@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 public import TauCeti.Analysis.Normed.Module.Ball.InnerRadius
-import TauCeti.Analysis.Normed.Module.Ball.ImageContainment
+import TauCeti.Topology.MetricSpace.ImageCoverage
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 import TauCeti.Topology.Homeomorph.CompactQuotient
 

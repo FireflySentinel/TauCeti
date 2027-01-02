@@ -11,24 +11,23 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 /-!
 # Balls under rescaling, and balls of half the norm
 
-In a real seminormed space, the rescaling `w ↦ c + ε • w` with `ε > 0` maps the ball of radius
-`r` about `0` into the ball of radius `ε r` about `c` (`TauCeti.add_smul_mem_ball`), and likewise
-for closed balls and spheres with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`,
-`TauCeti.add_smul_mem_sphere`), in particular the unit sphere into the sphere of radius `ε`
-about `c` (`TauCeti.add_smul_mem_sphere_one`). It maps
-the ball of radius `‖w₀‖ - 1` about `w₀` into the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`
-(`TauCeti.mapsTo_add_smul_ball_norm_sub_one`). It maps the closed ball of radius `r` about `0`
-into a ball about `z₀` once `c` is close to `z₀` (`TauCeti.add_smul_mem_ball_of_mem_ball`,
-`TauCeti.add_smul_mem_closedBall_of_mem_closedBall`).
-It maps the ball of radius `r` about `z` onto the ball of radius `ε r` about `c + ε • z`
-(`TauCeti.image_add_smul_ball`), and along scales `ε → 0` and centres `c → z₀` these balls
-eventually lie in any given ball about `z₀` (`TauCeti.eventually_ball_add_smul_subset_ball`). Along
-scales `ε` that merely converge and centres `x → z₀` in any pseudometric space, the balls of
-radius `ε r` about `x` eventually do for some small `r`
-(`TauCeti.exists_mem_Ioc_eventually_ball_mul_subset_ball`).
-A property holding near `(t, x₀)` in `ℝ × E` holds at the points `(s, x₀ + (s - t) • w)` for `s`
-near `t`, uniformly for `w` in a closed ball about `0`
-(`Filter.Eventually.forall_mem_closedBall_add_smul`).
+In a real seminormed space, the rescaling `w ↦ c + ε • w` with `ε > 0` maps the ball of radius `r`
+about `0` into the ball of radius `ε r` about `c` (`TauCeti.add_smul_mem_ball`), and likewise for
+closed balls and spheres with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`,
+`TauCeti.add_smul_mem_sphere`), in particular the unit sphere into the sphere of radius `ε` about
+`c` (`TauCeti.add_smul_mem_sphere_one`). In a nontrivial space `r ≥ 0` times the unit sphere is the
+sphere of radius `r` (`TauCeti.smul_unitSphere_of_nonneg`). It maps the ball of radius `‖w₀‖ - 1`
+about `w₀` into the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`
+(`TauCeti.mapsTo_add_smul_ball_norm_sub_one`). It maps the closed ball of radius `r` about `0` into
+a ball about `z₀` once `c` is close to `z₀` (`TauCeti.add_smul_mem_ball_of_mem_ball`,
+`TauCeti.add_smul_mem_closedBall_of_mem_closedBall`). It maps the ball of radius `r` about `z` onto
+the ball of radius `ε r` about `c + ε • z` (`TauCeti.image_add_smul_ball`), and along scales `ε → 0`
+and centres `c → z₀` these balls eventually lie in any given ball about `z₀`
+(`TauCeti.eventually_ball_add_smul_subset_ball`). Along scales `ε` that merely converge and centres
+`x → z₀` in any pseudometric space, the balls of radius `ε r` about `x` eventually do for some small
+`r` (`TauCeti.exists_mem_Ioc_eventually_ball_mul_subset_ball`). A property holding near `(t, x₀)` in
+`ℝ × E` holds at the points `(s, x₀ + (s - t) • w)` for `s` near `t`, uniformly for `w` in a closed
+ball about `0` (`Filter.Eventually.forall_mem_closedBall_add_smul`).
 
 A dilation `e z = δ z` with `δ ≥ 0` multiplies distances by `δ` (`TauCeti.dist_dilation`), so it
 is `δ`-Lipschitz (`TauCeti.lipschitzWith_dilation`), and for `δ > 0` it pulls `closedBall x ρ`
@@ -92,6 +91,13 @@ radius `ε` about `c`. -/
 theorem add_smul_mem_sphere_one (hε : 0 ≤ ε) (hw : w ∈ sphere (0 : E) 1) :
     c + ε • w ∈ sphere c ε := by
   simpa only [mul_one] using add_smul_mem_sphere hε hw
+
+open scoped Pointwise in
+/-- Rescaling by `t ≥ 0` carries the unit sphere about `0` of a nontrivial space onto the sphere of
+radius `t`. -/
+theorem smul_unitSphere_of_nonneg {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [Nontrivial V] {t : ℝ} (ht : 0 ≤ t) : t • sphere (0 : V) 1 = sphere 0 t := by
+  rw [smul_sphere t (0 : V) zero_le_one, smul_zero, Real.norm_of_nonneg ht, mul_one]
 
 /-- The rescaling `w ↦ c + ε • w`, `ε ≥ 0`, maps the closed ball of radius `r` about `0` into the
 closed ball of radius `s + ε r` about `z₀`, for a centre `c` in the closed ball of radius `s` about

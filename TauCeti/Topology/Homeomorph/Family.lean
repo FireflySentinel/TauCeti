@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.Topology.Connected.LocallyConnected
+public import TauCeti.Topology.Homeomorph.CompactOpen
 
 /-!
 # Inverses of continuous families of equivalences
@@ -24,6 +26,11 @@ neighbourhood `C` of `y₀`: an inverse image of a point of `C` lies in `K` or i
 so the inverse evaluation maps `P × C` into the compact set `K ∪ C`, where the closed-graph
 criterion applies again. This is the case of compactly supported diffeomorphisms of a noncompact
 manifold.
+
+For a family of homeomorphisms `h z : X ≃ₜ Y` with `X` locally compact and `Y` Hausdorff and
+locally connected, neither compactness nor a common support is needed
+(`TauCeti.continuous_homeomorph_symm_eval`), so a jointly continuous family is continuous into
+`X ≃ₜ Y` (`TauCeti.continuous_homeomorph_of_continuous_uncurry`).
 -/
 
 public section
@@ -83,5 +90,67 @@ theorem continuous_equiv_symm_eval_of_isCompact {P X : Type*} [TopologicalSpace 
   have hon : ContinuousOn (fun p : P × X ↦ (e p.1).symm p.2) ((univ : Set P) ×ˢ C) :=
     continuousOn_iff_continuous_domRestrict.2 (continuous_subtypeVal.comp hg)
   exact hon.continuousAt (prod_mem_nhds Filter.univ_mem hCq)
+
+/-- **Inverse evaluation of a family of homeomorphisms.** Let `h z : X ≃ₜ Y` be a family with `X`
+locally compact and `Y` Hausdorff and locally connected. If forward evaluation is jointly
+continuous, so is inverse evaluation. The parameter space is arbitrary. -/
+theorem continuous_homeomorph_symm_eval {Z X Y : Type*} [TopologicalSpace Z] [TopologicalSpace X]
+    [TopologicalSpace Y] [LocallyCompactSpace X] [T2Space Y] [LocallyConnectedSpace Y]
+    {h : Z → X ≃ₜ Y} (hh : Continuous fun w : Z × X => h w.1 w.2) :
+    Continuous fun w : Z × Y => (h w.1).symm w.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨z₀, y₀⟩ => Filter.tendsto_def.2 fun U hU => ?_
+  have : T2Space X := (h z₀).symm.t2Space
+  set x₀ := (h z₀).symm y₀
+  have hy₀ : h z₀ x₀ = y₀ := (h z₀).apply_symm_apply y₀
+  obtain ⟨K, hK, hKU, hKc⟩ := local_compact_nhds hU
+  have hx₀K : x₀ ∈ interior K := mem_interior_iff_mem_nhds.2 hK
+  -- separate `y₀` from the image of the part of `K` outside its interior
+  have hfr : IsCompact (h z₀ '' (K \ interior K)) :=
+    (hKc.diff isOpen_interior).image (h z₀).continuous
+  have hdisj : Disjoint {y₀} (h z₀ '' (K \ interior K)) :=
+    disjoint_singleton_left.2 fun ⟨x, hx, hxy⟩ =>
+      hx.2 ((h z₀).injective (hxy.trans hy₀.symm) ▸ hx₀K)
+  obtain ⟨A, B, hA, hB, hyA, hfrB, hAB⟩ :=
+    SeparatedNhds.of_isCompact_isCompact isCompact_singleton hfr hdisj
+  have hzB : ∀ᶠ z in 𝓝 z₀, ∀ x ∈ K \ interior K, h z x ∈ B :=
+    (hKc.diff isOpen_interior).eventually_forall_of_forall_eventually fun x hx =>
+      hh.continuousAt.eventually_mem (hB.mem_nhds (hfrB (mem_image_of_mem _ hx)))
+  obtain ⟨W, hWsub, hWo, hyW, hWc⟩ :=
+    locallyConnectedSpace_iff_subsets_isOpen_isConnected.1 ‹_› y₀ (A ∩ h z₀ '' interior K)
+      (Filter.inter_mem (hA.mem_nhds (hyA rfl))
+        (((h z₀).isOpenMap _ isOpen_interior).mem_nhds ⟨x₀, hx₀K, hy₀⟩))
+  have hzx : ∀ᶠ z in 𝓝 z₀, h z x₀ ∈ W :=
+    (hh.comp (Continuous.prodMk_left x₀)).continuousAt.eventually_mem
+      (hWo.mem_nhds (by simpa only [Function.comp_apply, hy₀] using hyW))
+  filter_upwards [(hzB.and hzx).prod_nhds (hWo.mem_nhds hyW)] with ⟨z, y⟩ hw
+  obtain ⟨⟨hz, hzW⟩, hy⟩ := hw
+  -- the connected set `W` meets `h z '' interior K` and misses the image of the rest of `K`
+  have hsub : W ⊆ h z '' interior K := by
+    refine hWc.isPreconnected.subset_left_of_subset_union ((h z).isOpenMap _ isOpen_interior)
+      (hKc.image (h z).continuous).isClosed.isOpen_compl
+      (disjoint_compl_right.mono_left (image_mono interior_subset)) (fun v hv => ?_)
+      ⟨h z x₀, hzW, mem_image_of_mem _ hx₀K⟩
+    by_cases hvK : v ∈ h z '' K
+    · obtain ⟨x, hx, rfl⟩ := hvK
+      refine Or.inl (mem_image_of_mem _ (by_contra fun hxi => ?_))
+      exact disjoint_left.1 hAB (hWsub hv).1 (hz x ⟨hx, hxi⟩)
+    · exact Or.inr hvK
+  obtain ⟨x, hx, hxy⟩ := hsub hy
+  have hsymm : (h z).symm y = x := (h z).symm_apply_eq.mpr hxy.symm
+  have hmem : (h z).symm y ∈ K := by
+    rw [hsymm]
+    exact interior_subset hx
+  exact hKU hmem
+
+/-- A jointly continuous family of homeomorphisms `h z : X ≃ₜ Y`, with `X` locally compact and
+`Y` Hausdorff and locally connected, is continuous into the space of homeomorphisms. -/
+theorem continuous_homeomorph_of_continuous_uncurry {Z X Y : Type*} [TopologicalSpace Z]
+    [TopologicalSpace X] [TopologicalSpace Y] [LocallyCompactSpace X] [T2Space Y]
+    [LocallyConnectedSpace Y] {h : Z → X ≃ₜ Y} (hh : Continuous fun w : Z × X => h w.1 w.2) :
+    Continuous h :=
+  continuous_homeomorph_iff.2
+    ⟨ContinuousMap.continuous_of_continuous_uncurry (fun z => (h z).toContinuousMap) hh,
+      ContinuousMap.continuous_of_continuous_uncurry (fun z => (h z).symm.toContinuousMap)
+        (continuous_homeomorph_symm_eval hh)⟩
 
 end TauCeti

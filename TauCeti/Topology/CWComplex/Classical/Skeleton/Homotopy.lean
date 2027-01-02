@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.Extension.CWComplex
-public import TauCeti.Topology.UnitInterval.DyadicRamp
+public import TauCeti.Topology.UnitInterval
 
 /-!
 # Homotoping maps out of a relative CW complex skeleton by skeleton
@@ -124,24 +124,6 @@ private def approxHomotopy (m : ℕ) :
       {x : C | (x : X) ∈ skeletonLT C m} :=
   (step m _ (approx S step f hf m).property).choose_spec.1.some
 
-/-- The time reparametrisation running the `m`-th homotopy during
-`[dyadicTime m, dyadicTime (m + 1)]`. -/
-private noncomputable def stageParam (m : ℕ) : C(I, I) :=
-  ⟨dyadicRamp m, unitInterval.continuous_dyadicRamp m⟩
-
-private lemma stageParam_apply (m : ℕ) (t : I) : stageParam m t = dyadicRamp m t :=
-  rfl
-
-private lemma stageParam_of_le {m : ℕ} {t : I} (ht : (t : ℝ) ≤ dyadicTime m) :
-    stageParam m t = 0 := by
-  rw [stageParam_apply]
-  exact dyadicRamp_eq_zero_iff.mpr ht
-
-private lemma stageParam_of_ge {m : ℕ} {t : I} (ht : dyadicTime (m + 1) ≤ t) :
-    stageParam m t = 1 := by
-  rw [stageParam_apply]
-  exact dyadicRamp_eq_one_iff.mpr ht
-
 /-- The concatenation of the first `m` homotopies between successive improvements of `f`, the
 `k`-th one run during `[dyadicTime k, dyadicTime (k + 1)]`, followed by the constant homotopy at
 the `m`-th improvement. -/
@@ -149,14 +131,14 @@ private def approxConcat : (m : ℕ) → {Φ : C(I × C, Y) //
     ∀ (t : I) x, dyadicTime m ≤ t → Φ (t, x) = (approx S step f hf m).val x}
   | 0 => ⟨(approx S step f hf 0).val.comp .snd, fun _ _ _ ↦ rfl⟩
   | m + 1 => ⟨⟨fun p ↦ if (p.1 : ℝ) ≤ dyadicTime m then (approxConcat m).val p
-      else approxHomotopy S step f hf m (stageParam m p.1, p.2),
+      else approxHomotopy S step f hf m (dyadicRamp m p.1, p.2),
       (approxConcat m).val.continuous.if_le (by fun_prop) (by fun_prop) continuous_const
         fun p hp ↦ by
-          rw [(approxConcat m).property _ _ hp.ge, stageParam_of_le hp.le,
+          rw [(approxConcat m).property _ _ hp.ge, dyadicRamp_eq_zero_iff.mpr hp.le,
             (approxHomotopy S step f hf m).apply_zero]⟩,
     fun t x ht ↦ by
       have ht' : ¬ (t : ℝ) ≤ dyadicTime m := (dyadicTime_lt_succ m).trans_le ht |>.not_ge
-      simp only [ContinuousMap.coe_mk, ht', ↓reduceIte, stageParam_of_ge ht,
+      simp only [ContinuousMap.coe_mk, ht', ↓reduceIte, dyadicRamp_eq_one_iff.mpr ht,
         ContinuousMap.HomotopyWith.apply_one]⟩
 
 private lemma approxConcat_zero (m : ℕ) (x : C) :

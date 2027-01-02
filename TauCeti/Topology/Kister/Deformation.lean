@@ -5,22 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Kister.Stretch
+public import TauCeti.Topology.Kister.InnerRadiusProfile
 import TauCeti.Data.Set.Function
 import TauCeti.Topology.Kister.Isotopy
-import TauCeti.Topology.UnitInterval.DyadicRamp
+import TauCeti.Topology.Homeomorph.Family
+import TauCeti.Topology.UnitInterval
 public import TauCeti.Topology.Homeomorph.CompactOpen
-import TauCeti.Topology.ContinuousLimit
 
 /-!
 # Kister's theorem on self-embeddings of Euclidean space
 
 The self-embeddings of a finite dimensional real normed space `E` which fix `0`, with the
 compact-open topology, deform into the homeomorphisms fixing `0`, keeping homeomorphisms surjective
-throughout. Starting from the radial family `stretchFamily E g`, which maps the closed ball of each
-integer radius `m` into `g` of that ball, the isotopy lemma is applied inductively to enlarge the
-image until it agrees with that of `g`; the isotopies stabilise on every bounded set. This is the
-main ingredient of Kister's theorem that a topological microbundle contains a fibre bundle.
+throughout. Starting from the radial family `innerRadiusFamily E g`, which maps the closed ball of
+each integer radius `m` into `g` of that ball, the isotopy lemma is applied inductively to enlarge
+the image until it agrees with that of `g`; the isotopies stabilise on every bounded set. This is
+the main ingredient of Kister's theorem that a topological microbundle contains a fibre bundle.
 
 ## Main results
 
@@ -70,29 +70,6 @@ private structure Stage (m : ℕ) where
   /-- it satisfies the invariant -/
   good : Good m family
 
-/-- The slice over `p` at time `t` of an ambient isotopy of `P × E` which preserves `P`. -/
-private def slice {P : Type*} [TopologicalSpace P] (Φ : AmbientIsotopy (P × E))
-    (hΦ : ∀ t w, (Φ.toContinuousMap (t, w)).1 = w.1) (t : I) (p : P) : E ≃ₜ E where
-  toFun x := (Φ.homeomorph t (p, x)).2
-  invFun y := ((Φ.homeomorph t).symm (p, y)).2
-  left_inv x := by
-    have h : (p, (Φ.homeomorph t (p, x)).2) = Φ.homeomorph t (p, x) :=
-      Prod.ext (by simp [hΦ]) rfl
-    change ((Φ.homeomorph t).symm (p, (Φ.homeomorph t (p, x)).2)).2 = x
-    rw [h, Homeomorph.symm_apply_apply]
-  right_inv y := by
-    have h : ((Φ.homeomorph t).symm (p, y)).1 = p := by
-      have := hΦ t ((Φ.homeomorph t).symm (p, y))
-      rwa [← AmbientIsotopy.homeomorph_apply, Homeomorph.apply_symm_apply, eq_comm] at this
-    have h' : (p, ((Φ.homeomorph t).symm (p, y)).2) = (Φ.homeomorph t).symm (p, y) :=
-      Prod.ext h.symm rfl
-    change (Φ.homeomorph t (p, ((Φ.homeomorph t).symm (p, y)).2)).2 = y
-    rw [h', Homeomorph.apply_symm_apply]
-  continuous_toFun := continuous_snd.comp
-    ((Φ.homeomorph t).continuous.comp (Continuous.prodMk_right p))
-  continuous_invFun := continuous_snd.comp
-    ((Φ.homeomorph t).symm.continuous.comp (Continuous.prodMk_right p))
-
 /-- The isotopy used in step `m`, chosen together with its properties by `exists_isotopy`. -/
 private def Stage.isotopySpec {m : ℕ} (S : Stage E m) :=
   Classical.indefiniteDescription _
@@ -105,19 +82,15 @@ private def Stage.isotopySpec {m : ℕ} (S : Stage E m) :=
 
 /-- The isotopy used in step `m`. -/
 private def Stage.isotopy {m : ℕ} (S : Stage E m) (g : ZeroFixingInjection E) (t : I) : E ≃ₜ E :=
-  slice S.isotopySpec.val S.isotopySpec.property.1 t g
+  S.isotopySpec.val.slice S.isotopySpec.property.1 t g
 
 private theorem Stage.isotopy_apply {m : ℕ} (S : Stage E m) (g : ZeroFixingInjection E) (t : I)
-    (x : E) : S.isotopy g t x = (S.isotopySpec.val.toContinuousMap (t, (g, x))).2 := by
-  rw [← AmbientIsotopy.homeomorph_apply]
-  rfl
+    (x : E) : S.isotopy g t x = (S.isotopySpec.val.toContinuousMap (t, (g, x))).2 :=
+  AmbientIsotopy.slice_apply _ _ _ _ _
 
 private theorem Stage.continuous_isotopy {m : ℕ} (S : Stage E m) :
-    Continuous fun w : ZeroFixingInjection E × I × E => S.isotopy w.1 w.2.1 w.2.2 := by
-  simp only [Stage.isotopy_apply]
-  exact continuous_snd.comp (S.isotopySpec.val.toContinuousMap.continuous.comp
-    ((continuous_fst.comp continuous_snd).prodMk
-      (continuous_fst.prodMk (continuous_snd.comp continuous_snd))))
+    Continuous fun w : ZeroFixingInjection E × I × E => S.isotopy w.1 w.2.1 w.2.2 :=
+  S.isotopySpec.val.continuous_slice S.isotopySpec.property.1
 
 private theorem Stage.isotopy_zero_apply {m : ℕ} (S : Stage E m) (g : ZeroFixingInjection E)
     (x : E) : S.isotopy g 0 x = x := by
@@ -166,22 +139,22 @@ private theorem Stage.next_family_apply {m : ℕ} (S : Stage E m) (g : ZeroFixin
     S.next.family g x = S.isotopy g 1 (S.family g x) := (rfl)
 
 variable (E) in
-/-- The sequence of families of the construction, starting from `stretchFamily E`. -/
+/-- The sequence of families of the construction, starting from `innerRadiusFamily E`. -/
 private def stages : (m : ℕ) → Stage E m
-  | 0 => ⟨stretchFamily E, fun g k _ => image_stretchFamily_closedBall_subset g k⟩
+  | 0 => ⟨innerRadiusFamily E, fun g k _ => image_innerRadiusFamily_closedBall_subset g k⟩
   | m + 1 => (stages m).next
 
-private theorem stages_zero_family : (stages E 0).family = stretchFamily E := (rfl)
+private theorem stages_zero_family : (stages E 0).family = innerRadiusFamily E := (rfl)
 
 private theorem stages_succ (m : ℕ) : stages E (m + 1) = (stages E m).next := (rfl)
 
 /-- The family at time `t` after `M` steps, each isotopy run along its ramp. -/
 private def moving (g : ZeroFixingInjection E) (t : I) : ℕ → E → E
-  | 0, x => stretchFamily E g x
+  | 0, x => innerRadiusFamily E g x
   | M + 1, x => (stages E M).isotopy g (dyadicRamp M t) (moving g t M x)
 
 private theorem moving_zero (g : ZeroFixingInjection E) (t : I) (x : E) :
-    moving g t 0 x = stretchFamily E g x := (rfl)
+    moving g t 0 x = innerRadiusFamily E g x := (rfl)
 
 private theorem moving_succ (g : ZeroFixingInjection E) (t : I) (M : ℕ) (x : E) :
     moving g t (M + 1) x = (stages E M).isotopy g (dyadicRamp M t) (moving g t M x) := (rfl)
@@ -205,8 +178,8 @@ private theorem moving_stable (g : ZeroFixingInjection E) (t : I) {x : E} {M M' 
     · rw [moving_succ, ← ih, moving_of_le g ht,
         (stages E k).isotopy_of_mem g _ ⟨x, mem_closedBall_zero_iff.mpr hk', rfl⟩]
 
-/-- The limit of the construction: an isotopy from `stretchFamily E g` to an embedding with the same
-image as `g`. -/
+/-- The limit of the construction: an isotopy from `innerRadiusFamily E g` to an embedding with the
+same image as `g`. -/
 private def alpha (g : ZeroFixingInjection E) (t : I) (x : E) : E := moving g t ⌈‖x‖⌉₊ x
 
 private theorem alpha_eq (g : ZeroFixingInjection E) (t : I) {x : E} {M : ℕ} (h : ‖x‖ ≤ M) :
@@ -218,7 +191,7 @@ private theorem continuous_moving (M : ℕ) :
   induction M with
   | zero =>
     simp only [moving_zero]
-    exact (stretchFamily E).continuous_uncurry.comp
+    exact (innerRadiusFamily E).continuous_uncurry.comp
       (continuous_fst.prodMk (continuous_snd.comp continuous_snd))
   | succ M ih =>
     simp only [moving_succ]
@@ -226,17 +199,21 @@ private theorem continuous_moving (M : ℕ) :
       (((continuous_dyadicRamp M).comp (continuous_fst.comp continuous_snd)).prodMk ih))
 
 private theorem continuous_alpha :
-    Continuous fun w : ZeroFixingInjection E × I × E => alpha w.1 w.2.1 w.2.2 :=
-  continuous_of_forall_le_eq continuous_moving
-    (fun _ => (continuous_snd.comp continuous_snd).norm.continuousAt.isBoundedUnder_le)
-    fun _ w hw => alpha_eq w.1 w.2.1 hw
+    Continuous fun w : ZeroFixingInjection E × I × E => alpha w.1 w.2.1 w.2.2 := by
+  -- near `w`, the limit is reached after a number of steps bounding the norm of the point
+  refine continuous_iff_continuousAt.2 fun w => ?_
+  obtain ⟨M, hM⟩ := exists_nat_gt ‖w.2.2‖
+  refine (continuous_moving M).continuousAt.congr ?_
+  filter_upwards [(isOpen_lt (continuous_snd.comp continuous_snd).norm continuous_const).mem_nhds
+    hM] with v hv
+  exact (alpha_eq v.1 v.2.1 hv.le).symm
 
 private theorem moving_injective (g : ZeroFixingInjection E) (t : I) (M : ℕ) :
     Injective (moving g t M) := by
   induction M with
   | zero =>
     rw [funext (moving_zero g t)]
-    exact (stretchFamily E).injective g
+    exact (innerRadiusFamily E).injective g
   | succ M ih =>
     rw [funext (moving_succ g t M)]
     exact ((stages E M).isotopy g _).injective.comp ih
@@ -249,10 +226,10 @@ private theorem injective_alpha (g : ZeroFixingInjection E) (t : I) : Injective 
 
 private theorem alpha_zero_right (g : ZeroFixingInjection E) (t : I) : alpha g t 0 = 0 := by
   rw [alpha_eq g t (M := 0) (by simp), moving_zero]
-  exact (stretchFamily E).map_zero g
+  exact (innerRadiusFamily E).map_zero g
 
 private theorem alpha_zero_left (g : ZeroFixingInjection E) (x : E) :
-    alpha g 0 x = stretchFamily E g x :=
+    alpha g 0 x = innerRadiusFamily E g x :=
   eq_of_dyadicRamp_eq_zero (u := fun k => moving g 0 k x) (M := 0)
     (fun k h0 => by rw [moving_succ, h0, (stages E k).isotopy_zero_apply])
     (by rw [Set.Icc.coe_zero]; exact dyadicTime_nonneg 0) (Nat.zero_le _)
@@ -290,7 +267,7 @@ private theorem surjective_alpha (g : ZeroFixingInjection E) (hg : Surjective g.
     induction M with
     | zero =>
       rw [funext (moving_zero g t)]
-      exact stretchFamily_surjective g hg
+      exact innerRadiusFamily_surjective g hg
     | succ M ih =>
       rw [funext (moving_succ g t M)]
       exact ((stages E M).isotopy g _).surjective.comp ih
@@ -303,24 +280,26 @@ private theorem surjective_alpha (g : ZeroFixingInjection E) (hg : Surjective g.
   exact eq_of_dyadicRamp_eq_zero (u := fun k => moving g t k x)
     (fun k h0 => by rw [moving_succ, h0, (stages E k).isotopy_zero_apply]) hM (le_max_left _ _)
 
-/-- The radial isotopy from `stretchFamily E g` to the identity. -/
-private def beta (g : ZeroFixingInjection E) (t : I) (x : E) : E := radialMap (shrink g t) x
+/-- The radial isotopy from `innerRadiusFamily E g` to the identity. -/
+private def beta (g : ZeroFixingInjection E) (t : I) (x : E) : E := radialMap
+    (innerRadiusProfileHomotopy g t) x
 
 private theorem continuous_beta :
     Continuous fun w : ZeroFixingInjection E × I × E => beta w.1 w.2.1 w.2.2 :=
   (continuous_snd.comp continuous_snd).radialMap
-    (continuous_shrink.comp (continuous_fst.prodMk
+    (continuous_innerRadiusProfileHomotopy.comp (continuous_fst.prodMk
       ((continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).prodMk
         (continuous_snd.comp continuous_snd).norm)))
-    fun _ _ => shrink_zero_right _ _
+    fun _ _ => innerRadiusProfileHomotopy_zero_right _ _
 
 private theorem beta_zero_left (g : ZeroFixingInjection E) (x : E) :
-    beta g 0 x = stretchFamily E g x := by
-  rw [beta, Set.Icc.coe_zero, shrink_zero_left, stretchFamily_apply]
+    beta g 0 x = innerRadiusFamily E g x := by
+  rw [beta, Set.Icc.coe_zero, innerRadiusProfileHomotopy_zero_left, innerRadiusFamily_apply]
 
 omit [FiniteDimensional ℝ E] in
 private theorem beta_one_left (g : ZeroFixingInjection E) (x : E) : beta g 1 x = x :=
-  radialMap_eq_self (shrink_of_one_le g (by rw [Set.Icc.coe_one]) (norm_nonneg x))
+  radialMap_eq_self (innerRadiusProfileHomotopy_of_one_le g (by rw [Set.Icc.coe_one]) (norm_nonneg
+    x))
 
 /-- The limit family `alpha g 1`. -/
 private def final : ZeroFixingInjectionFamily E (ZeroFixingInjection E) :=
@@ -414,8 +393,9 @@ private def betaHomotopy :
   map_one_left w := by
     dsimp only
     rw [reparamMap_apply, beta_one_left]
-  prop' t g := slice_reparam g (radialMap_shrink_injective g t) (radialMap_zero _)
-    fun hg => radialMap_shrink_surjective g hg t
+  prop' t g := slice_reparam g (radialMap_innerRadiusProfileHomotopy_injective g t)
+      (radialMap_zero _)
+    fun hg => radialMap_innerRadiusProfileHomotopy_surjective g hg t
 
 end
 
@@ -463,14 +443,10 @@ private theorem exists_extension_aux :
     (innerRadius_pos_of_injOn
       ((isCompact_sphere _ _).image_of_continuousOn g.val.continuous.continuousOn).isClosed
       g.property.1.injOn ⟨0, mem_ball_self one_pos, g.val_apply_zero⟩).ne'
-  have hrc : Continuous fun g : ZeroFixingInjection E => innerRadius g.val 1 := by
-    refine continuous_const.innerRadius (fun _ => zero_le_one) ?_
-    simpa only [ZeroFixingInjection.toFamily_apply] using
-      (ZeroFixingInjection.toFamily E).continuous_uncurry.continuousOn
   let S := stages E 0
   refine ⟨fun w => S.isotopy w.1 1 (innerRadius w.1.val 1 • reparam w.1 w.2),
     S.continuous_isotopy.comp (continuous_fst.prodMk (continuous_const.prodMk
-      ((hrc.comp continuous_fst).smul continuous_reparam))),
+      (((continuous_innerRadius_val zero_le_one).comp continuous_fst).smul continuous_reparam))),
     fun g => (S.isotopy g 1).bijective.comp
       ((MulAction.bijective₀ (hr g)).comp (bijective_reparam g)),
     fun g => by
@@ -482,10 +458,11 @@ private theorem exists_extension_aux :
       (by dsimp only; rw [reparam_zero, norm_zero]; exact zero_lt_one)
   filter_upwards [h] with w hw
   have h1 : alpha w.1 1 (reparam w.1 w.2) =
-      S.isotopy w.1 1 (stretchFamily E w.1 (reparam w.1 w.2)) := by
+      S.isotopy w.1 1 (innerRadiusFamily E w.1 (reparam w.1 w.2)) := by
     rw [alpha_one_eq w.1 (M := 1) (by rw [Nat.cast_one]; exact hw.le), stages_succ,
       Stage.next_family_apply, stages_zero_family]
-  rw [← radialMap_stretch_eq_smul w.1 hw.le, ← stretchFamily_apply, ← h1, alpha_reparam]
+  rw [← radialMap_innerRadiusProfile_eq_smul w.1 hw.le, ← innerRadiusFamily_apply, ← h1,
+      alpha_reparam]
 
 variable (E) in
 /-- **Kister's extension theorem.** Every continuous self-injection `g` of a finite dimensional real
@@ -502,6 +479,12 @@ theorem exists_extension :
     ((hc g).isOpenEmbedding_of_injective (E := E) (F := E) (hbij g).1 rfl).isOpenMap
   let Φ (g : ZeroFixingInjection E) : E ≃ₜ E :=
     (Equiv.ofBijective _ (hbij g)).toHomeomorphOfContinuousOpen (hc g) (hopen g)
-  exact ⟨⟨Φ, continuous_homeomorph_of_continuous_uncurry rfl hΨ⟩, h0, hgerm⟩
+  -- by construction `Φ g` is the map `v ↦ Ψ (g, v)`
+  have hΦ (g : ZeroFixingInjection E) (v : E) : Φ g v = Ψ (g, v) := (rfl)
+  have hΦc : Continuous fun w : ZeroFixingInjection E × E => Φ w.1 w.2 := by
+    simpa only [hΦ] using hΨ
+  refine ⟨⟨Φ, continuous_homeomorph_of_continuous_uncurry hΦc⟩, fun g => ?_, fun g => ?_⟩
+  · exact (hΦ g 0).trans (h0 g)
+  · simpa only [ContinuousMap.coe_mk, hΦ] using hgerm g
 
 end TauCeti.Kister

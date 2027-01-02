@@ -8,6 +8,8 @@ module
 public import TauCeti.Topology.Homotopy.AmbientIsotopyConj
 public import TauCeti.Topology.Kister.Radial
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain.InnerRadius
+import TauCeti.Topology.Homeomorph.Family
+import TauCeti.Topology.Homeomorph.Prod
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Data.Set.Function
 
@@ -111,45 +113,6 @@ private theorem exists_radius_image_subset (g h : ZeroFixingInjectionFamily E P)
   simpa using (TauCeti.closedBall_subset_closedBall_iff (hr0 p).le).mp
     ((image_subset_image_iff (h.injective p)).mp ((hr p).trans (hsub p)))
 
-/-- A jointly continuous family of isotopies of `E` starting at the identity, as an ambient isotopy
-of `P × E` which preserves the parameter. -/
-private def ambientOfFamily (φ : P → I → E ≃ₜ E)
-    (hφ : Continuous fun w : P × I × E => φ w.1 w.2.1 w.2.2) (h0 : ∀ p x, φ p 0 x = x) :
-    AmbientIsotopy (P × E) :=
-  let H : I × (P × E) ≃ₜ I × (P × E) :=
-    { toFun := fun z => (z.1, (z.2.1, φ z.2.1 z.1 z.2.2))
-      invFun := fun z => (z.1, (z.2.1, (φ z.2.1 z.1).symm z.2.2))
-      left_inv := fun z => by simp
-      right_inv := fun z => by simp
-      continuous_toFun := continuous_fst.prodMk ((continuous_fst.comp continuous_snd).prodMk
-        (hφ.comp ((continuous_fst.comp continuous_snd).prodMk
-          (continuous_fst.prodMk (continuous_snd.comp continuous_snd)))))
-      continuous_invFun := continuous_fst.prodMk ((continuous_fst.comp continuous_snd).prodMk
-        ((continuous_uncurry_homeomorph_symm (h := fun q : P × I => φ q.1 q.2) rfl
-          (hφ.comp ((continuous_fst.comp continuous_fst).prodMk
-            ((continuous_snd.comp continuous_fst).prodMk continuous_snd)))).comp
-          (((continuous_fst.comp continuous_snd).prodMk continuous_fst).prodMk
-            (continuous_snd.comp continuous_snd)))) }
-  H.toAmbientIsotopy (fun _ => rfl) fun w => Prod.ext rfl (h0 w.1 w.2)
-
-omit [Nontrivial E] in
-private theorem ambientOfFamily_apply (φ : P → I → E ≃ₜ E)
-    (hφ : Continuous fun w : P × I × E => φ w.1 w.2.1 w.2.2) (h0 : ∀ p x, φ p 0 x = x) (t : I)
-    (w : P × E) : (ambientOfFamily φ hφ h0).toContinuousMap (t, w) = (w.1, φ w.1 t w.2) := by
-  simp only [ambientOfFamily, Homeomorph.toAmbientIsotopy_apply]
-  rfl
-
-/-- A jointly continuous family of homeomorphisms of `E`, as a homeomorphism of `P × E` preserving
-the parameter. -/
-private def totalOfFamily (θ : P → E ≃ₜ E) (hθ : Continuous fun w : P × E => θ w.1 w.2) :
-    P × E ≃ₜ P × E where
-  toFun w := (w.1, θ w.1 w.2)
-  invFun w := (w.1, (θ w.1).symm w.2)
-  left_inv w := by simp
-  right_inv w := by simp
-  continuous_toFun := continuous_fst.prodMk hθ
-  continuous_invFun := continuous_fst.prodMk (continuous_uncurry_homeomorph_symm rfl hθ)
-
 /-- A family of homeomorphisms supported in `h p` of the open ball of radius `b` which shrinks
 `h p` of the closed ball of radius `a` into `g p` of the ball of radius
 `innerRadius (g.pull h p) a`. -/
@@ -205,20 +168,20 @@ private theorem exists_expandIsotopy (g : ZeroFixingInjectionFamily E P) {a b c 
       (hbc.comp continuous_fst) hr continuous_const (fun w => ha w.1) (fun w => hab w.1)
       (fun w => hbd w.1) (fun w => har w.1 w.2.1) (fun w => hrd w.1 w.2.1)
       (continuous_snd.comp continuous_snd)
-  have h0 (p : P) (x : E) : ψ p 0 x = x := by
-    simp only [ψ, g.profileHomeomorph_self _ _ _ _ _ (hr0 p), Homeomorph.refl_apply, id_eq]
-  refine ⟨ambientOfFamily ψ hψ h0, fun _ _ => by rw [ambientOfFamily_apply], fun p => ?_,
+  have h0 (p : P) : ψ p 0 = Homeomorph.refl E := g.profileHomeomorph_self _ _ _ _ _ (hr0 p)
+  refine ⟨AmbientIsotopy.ofFamily ψ hψ h0, fun _ _ => by rw [AmbientIsotopy.ofFamily_apply],
+    fun p => ?_,
     fun t p y hy => ?_, fun t p y hy => ?_⟩
   swap
-  · rw [ambientOfFamily_apply]
+  · rw [AmbientIsotopy.ofFamily_apply]
     exact Prod.ext rfl (g.profileHomeomorph_apply_of_notMem _ _ _ _ _ hy)
   swap
-  · rw [ambientOfFamily_apply]
+  · rw [AmbientIsotopy.ofFamily_apply]
     exact Prod.ext rfl (g.profileHomeomorph_apply_of_mem _ _ _ _ _ hy)
   have h1 : ψ p 1 '' (g p '' closedBall 0 (b p)) = g p '' closedBall 0 (r p 1) :=
     g.image_profileHomeomorph_image_closedBall _ _ _ _ _
   rw [hr1 p] at h1
-  simp only [AmbientIsotopy.final_apply, ambientOfFamily_apply]
+  simp only [AmbientIsotopy.final_apply, AmbientIsotopy.ofFamily_apply]
   exact h1.symm.subset
 
 omit [Nontrivial E] in
@@ -246,7 +209,7 @@ private theorem exists_target_radius (g h : ZeroFixingInjectionFamily E P) {b c 
   · refine max_lt hcd ((isCompact_univ.sSup_lt_iff_of_continuous hne
       (hN.comp (Continuous.prodMk_right p)).continuousOn _).2 fun x _ => ?_)
     obtain ⟨z, hz, hzx⟩ := hbc p (mem_image_of_mem _ x.property)
-    change ‖g.pull h p x‖ < d
+    dsimp only [N, Function.comp_apply]
     rw [g.pull_def, ← hzx, g.inv_apply_apply]
     exact mem_ball_zero_iff.mp hz
   · rintro _ ⟨x, hx, rfl⟩
@@ -254,6 +217,17 @@ private theorem exists_target_radius (g h : ZeroFixingInjectionFamily E P) {b c 
       g.apply_pull (hmem p x hx)⟩
     exact le_csSup (isCompact_univ.image (hN.comp (Continuous.prodMk_right p))).bddAbove
       ⟨⟨x, hx⟩, trivial, rfl⟩
+
+/-- The inner radius of `h` read in the coordinates of `g` is at most the radius of a ball of `g`
+which covers the image under `h`. -/
+private theorem innerRadius_pull_le (g h : ZeroFixingInjectionFamily E P) {b : ℝ} (hb : 0 ≤ b)
+    {C : P → ℝ} (hC : ∀ p, h p '' closedBall 0 b ⊆ g p '' closedBall 0 (C p))
+    (hmem : ∀ p, ∀ x ∈ closedBall (0 : E) b, h p x ∈ range (g p)) (p : P) :
+    innerRadius (g.pull h p) b ≤ C p := by
+  have h₁ : g p '' closedBall 0 (innerRadius (g.pull h p) b) ⊆ h p '' closedBall 0 b :=
+    (image_closedBall_subset_iff g h hmem p hb).mpr le_rfl
+  simpa using (TauCeti.closedBall_subset_closedBall_iff (innerRadius_nonneg _ _)).mp
+    ((image_subset_image_iff (g.injective p)).mp (h₁.trans (hC p)))
 
 omit [Nontrivial E] in
 /-- **Kister's isotopy lemma.** Let `g` and `h` be families of self-embeddings such that `h p` maps
@@ -278,45 +252,44 @@ theorem exists_isotopy (g h : ZeroFixingInjectionFamily E P) {a b c d : ℝ} (ha
     image_subset_range _ _ (hC p (mem_image_of_mem _ hx))
   have hma (p : P) (x : E) (hx : x ∈ closedBall (0 : E) a) : h p x ∈ range (g p) :=
     hmem p x (closedBall_subset_closedBall hab.le hx)
-  have hgb' (p : P) : g p '' closedBall 0 (innerRadius (g.pull h p) b) ⊆ h p '' closedBall 0 b :=
-    (image_closedBall_subset_iff g h hmem p hb0).mpr le_rfl
-  have hb'C (p : P) : innerRadius (g.pull h p) b ≤ C p := by
-    simpa using (TauCeti.closedBall_subset_closedBall_iff (innerRadius_nonneg _ _)).mp
-      ((image_subset_image_iff (g.injective p)).mp ((hgb' p).trans (hC p)))
   obtain ⟨θ, hθc, hθout, hθa⟩ := exists_shrinkHomeomorph g h ha hab hma
   obtain ⟨Ψ, hΨp, hΨc, hΨout, hΨa⟩ := exists_expandIsotopy g
     (continuous_innerRadius_pull g h hma continuous_const fun _ => ha)
     (continuous_innerRadius_pull g h hmem continuous_const fun _ => hb0) hCc
     (fun p => innerRadius_nonneg _ _)
     (fun p => innerRadius_lt_of_lt rfl hab (continuousOn_pull_apply g h hmem p)
-      (injOn_pull_ball g h hmem p) ⟨0, mem_closedBall_self ha, g.pull_zero h p⟩) hb'C hCd
-  let S := totalOfFamily θ hθc
+      (injOn_pull_ball g h hmem p) ⟨0, mem_closedBall_self ha, g.pull_zero h p⟩)
+    (innerRadius_pull_le g h hb0 hC hmem) hCd
+  let S : P × E ≃ₜ P × E := Homeomorph.prodShear (.refl P) (fun p => (θ p).toEquiv) hθc
+    (continuous_homeomorph_symm_eval hθc)
+  have hS (p : P) (y : E) : S (p, y) = (p, θ p y) :=
+    Homeomorph.prodShear_apply _ _ _ _ (p, y)
+  have hS' (p : P) (y : E) : S.symm (p, y) = (p, (θ p).symm y) :=
+    Homeomorph.prodShear_symm_apply _ _ _ _ (p, y)
   refine ⟨Ψ.conj S.symm, fun t w => ?_, fun p y hy => ?_, fun t p y hy => ?_,
     fun t p y hy => ?_⟩
-  · rw [AmbientIsotopy.conj_apply]
-    exact hΨp t (S w)
+  · have h (z : P × E) : (S.symm z).1 = z.1 ∧ (S z).1 = z.1 := by
+      obtain ⟨p, y⟩ := z
+      rw [hS, hS']
+      exact ⟨rfl, rfl⟩
+    rw [AmbientIsotopy.conj_apply, (h _).1, hΨp, Homeomorph.symm_symm]
+    exact (h w).2
   · obtain ⟨z, hz, hzy⟩ := hΨc p (((θ p).injective.apply_mem_iff_of_eq_self (hθout p)
       ((image_mono ball_subset_closedBall).trans (hC p)) _).2
         (image_mono (closedBall_subset_closedBall (hcC p)) hy))
     refine ⟨(θ p).symm z, (θ p).symm.injective.mapsTo_of_eq_self (fun w hw =>
       (θ p).symm_apply_eq.mpr (hθout p w fun h' => hw (image_mono ball_subset_closedBall h')).symm)
-      (hgb' p hz), ?_⟩
+      (((image_closedBall_subset_iff g h hmem p hb0).mpr le_rfl) hz), ?_⟩
     have e : Ψ.final (p, z) = (p, θ p y) :=
       Prod.ext (by rw [AmbientIsotopy.final_apply]; exact hΨp 1 (p, z)) hzy
     dsimp only
-    rw [AmbientIsotopy.final_conj]
-    change (S.symm (Ψ.final (p, θ p ((θ p).symm z)))).2 = y
-    rw [(θ p).apply_symm_apply, e]
+    rw [AmbientIsotopy.final_conj, Homeomorph.symm_symm, hS, (θ p).apply_symm_apply, e, hS']
     exact (θ p).symm_apply_apply y
   · have hyb : y ∉ h p '' ball 0 b := fun h' =>
       hy ((image_mono ball_subset_closedBall).trans (hbc p) h')
-    rw [AmbientIsotopy.conj_apply]
-    change S.symm (Ψ.toContinuousMap (t, (p, θ p y))) = (p, y)
-    rw [hθout p y hyb, hΨout t p y hy]
-    exact Prod.ext rfl ((θ p).symm_apply_eq.mpr (hθout p y hyb).symm)
-  · rw [AmbientIsotopy.conj_apply]
-    change S.symm (Ψ.toContinuousMap (t, (p, θ p y))) = (p, y)
-    rw [hΨa t p _ (hθa p hy)]
-    exact S.symm_apply_apply (p, y)
+    rw [AmbientIsotopy.conj_apply, Homeomorph.symm_symm, hS, hθout p y hyb, hΨout t p y hy, hS',
+      (θ p).symm_apply_eq.mpr (hθout p y hyb).symm]
+  · rw [AmbientIsotopy.conj_apply, Homeomorph.symm_symm, hS, hΨa t p _ (hθa p hy), ← hS,
+      S.symm_apply_apply]
 
 end TauCeti.Kister

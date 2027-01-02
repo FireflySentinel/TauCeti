@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain.Parametrized
-public import TauCeti.Topology.MetricSpace.ClosedBallImage
+public import TauCeti.Topology.Constructions.ClippedProjection
 
 /-!
 # Families of continuous self-injections fixing the origin
@@ -182,6 +182,25 @@ theorem toFamily_apply [LocallyCompactPair E E] (g : ZeroFixingInjection E) (x :
 
 end ZeroFixingInjection
 
+namespace ZeroFixingInjectionFamily
+
+/-- The map classifying a family: it sends a parameter to the corresponding member. -/
+def toContinuousMap (e : ZeroFixingInjectionFamily E P) : C(P, ZeroFixingInjection E) where
+  toFun p := ⟨ContinuousMap.curry ⟨_, e.continuous_uncurry⟩ p, e.injective p, e.map_zero p⟩
+  continuous_toFun := (ContinuousMap.curry ⟨_, e.continuous_uncurry⟩).continuous.subtype_mk _
+
+@[simp]
+theorem toContinuousMap_val_apply (e : ZeroFixingInjectionFamily E P) (p : P) (x : E) :
+    (e.toContinuousMap p).val x = e p x :=
+  (rfl)
+
+/-- Pulling the tautological family back along the classifying map of `e` gives `e`. -/
+theorem toFamily_toContinuousMap [LocallyCompactPair E E] (e : ZeroFixingInjectionFamily E P)
+    (p : P) (x : E) : ZeroFixingInjection.toFamily E (e.toContinuousMap p) x = e p x :=
+  (rfl)
+
+end ZeroFixingInjectionFamily
+
 end General
 
 section Normed
@@ -204,7 +223,8 @@ variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 domain with parameters. -/
 theorem isOpenEmbedding_prodMk : IsOpenEmbedding fun w : P × E => (w.1, e w.1 w.2) := by
   have h := isOpen_univ.isOpenEmbedding_restrict_fst_prodMk_of_continuousOn_of_injOn
-    (f := fun w : P × E => e w.1 w.2) e.continuous_uncurry.continuousOn (fun w _ v _ h => by
+    (E := E) (F := E) (f := fun w : P × E => e w.1 w.2) e.continuous_uncurry.continuousOn (fun w _
+      v _ h => by
       obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
       refine Prod.ext h₁ (e.injective w.1 (h₂.trans ?_))
       rw [h₁]) rfl

@@ -67,10 +67,15 @@ theorem radialHomeomorph_apply (hφ : φ 0 = 0) (x : E) :
     radialHomeomorph (E := E) φ hφ x = (φ ‖x‖ / ‖x‖) • x :=
   TauCeti.radialMap_def _ _
 
+/-- The radial homeomorphism is the radial map with profile `φ`. -/
+theorem coe_radialHomeomorph (hφ : φ 0 = 0) :
+    ⇑(radialHomeomorph (E := E) φ hφ) = TauCeti.radialMap φ :=
+  (rfl)
+
 @[simp]
 theorem norm_radialHomeomorph (hφ : φ 0 = 0) (x : E) :
     ‖radialHomeomorph (E := E) φ hφ x‖ = φ ‖x‖ := by
-  rw [radialHomeomorph_apply, ← TauCeti.radialMap_def]
+  rw [coe_radialHomeomorph]
   exact TauCeti.norm_radialMap hφ (hφ ▸ φ.monotone (norm_nonneg x))
 
 @[simp]
@@ -82,7 +87,7 @@ theorem radialHomeomorph_symm (hφ : φ 0 = 0) :
 /-- The radial homeomorphism fixes every vector whose norm `φ` fixes. -/
 theorem radialHomeomorph_eq_self (hφ : φ 0 = 0) {x : E} (hx : φ ‖x‖ = ‖x‖) :
     radialHomeomorph φ hφ x = x := by
-  rw [radialHomeomorph_apply, ← TauCeti.radialMap_def]
+  rw [coe_radialHomeomorph]
   exact TauCeti.radialMap_eq_self hx
 
 end OrderIso
