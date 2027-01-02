@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 import TauCeti.Data.Fin.Basic
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 
 /-!

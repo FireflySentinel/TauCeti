@@ -9,6 +9,7 @@ public import TauCeti.Algebra.LTheory.Simple.Isometry
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Sum
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Block
@@ -595,16 +596,20 @@ theorem isBasedLagrangian_iff {F : SplitQuadraticForm R ε X (k + k)}
       (U : Matrix (Fin (k + k)) (Fin (k + k)) R).submatrix (Fin.castAdd k) id = P := by
   constructor
   · rintro ⟨hP, U, hU, rfl, B, hB, hBU⟩
+    have hl : ⇑(finSumFinEquiv : Fin k ⊕ Fin k ≃ Fin (k + k)) ∘ Sum.inl = Fin.castAdd k :=
+      funext finSumFinEquiv_apply_left
+    have hr : ⇑(finSumFinEquiv : Fin k ⊕ Fin k ≃ Fin (k + k)) ∘ Sum.inr = Fin.natAdd k :=
+      funext finSumFinEquiv_apply_right
     set ψ' := ((U : Matrix (Fin (k + k)) (Fin (k + k)) R) * F.ψ *
       (U : Matrix _ _ R)ᴴ).submatrix finSumFinEquiv finSumFinEquiv with hψ'
     have h₁₁ : QuadraticRel ε ψ'.toBlocks₁₁ 0 := by
-      rwa [hψ', toBlocks₁₁_eq_submatrix, submatrix_submatrix, finSumFinEquiv_comp_inl,
+      rwa [hψ', toBlocks₁₁_eq_submatrix, submatrix_submatrix, hl,
         ← submatrix_mul_mul_submatrix, ← conjTranspose_submatrix]
     have h₁₂ : (B : Matrix (Fin k) (Fin k) R) =
         ψ'.toBlocks₁₂ + (ε : ℤ) • ψ'.toBlocks₂₁ᴴ := by
       rw [hBU, F.mul_symmetrization_mul_conjTranspose, submatrix_add_zsmul_conjTranspose, hψ',
         toBlocks₁₂_eq_submatrix, toBlocks₂₁_eq_submatrix, submatrix_submatrix, submatrix_submatrix,
-        finSumFinEquiv_comp_inl, finSumFinEquiv_comp_inr]
+        hl, hr]
     obtain ⟨C, hC, hC₁₁, hC₁₂, hrel⟩ := exists_quadraticRel_hyperbolic h₁₁ hB h₁₂
     refine ⟨finSumFinEquiv.reindexGL R C * U,
       ⟨mul_mem ((X.reindexGL_mem_simpleGL_iff _).2 hC) hU, ?_⟩, ?_⟩

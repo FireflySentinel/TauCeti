@@ -134,6 +134,10 @@ them.
   matrix representations, as an algebra homomorphism.
 * `Matrix.conjTranspose_fromBlocks_mul_fromBlocks_mul_fromBlocks`: congruence by a
   block-diagonal matrix is blockwise congruence.
+* `Matrix.fromBlocks_mul_fromBlocks_mul_conjTranspose_fromBlocks`: the same in the form
+  `diag(x, y) diag(A, D) diag(x, y)ᴴ = diag(x A xᴴ, y D yᴴ)`.
+* `Matrix.fromBlocks_one_neg_one_mul_fromBlocks_zero₁₁_zero₂₂_mul_conjTranspose`: congruence by
+  `diag(1, -1)` negates a block matrix `(0 B; C 0)` with zero diagonal blocks.
 * `Matrix.reindex_sumSumSumComm_fromBlocks`: a regrouped direct sum of block matrices is the block
   matrix of the direct sums of their blocks.
 * `Matrix.reindex_fromBlocks_submatrix_finAddFlip_finAddFlip`: relabelling the rows and columns
@@ -215,6 +219,25 @@ public theorem conjTranspose_fromBlocks_mul_fromBlocks_mul_fromBlocks [Fintype m
     (fromBlocks x 0 0 y)ᴴ * fromBlocks A 0 0 D * fromBlocks x 0 0 y =
       fromBlocks (xᴴ * A * x) 0 0 (yᴴ * D * y) := by
   simp [fromBlocks_conjTranspose, fromBlocks_multiply]
+
+/-- **Congruence by a block-diagonal matrix is blockwise congruence**, in the form `A M Aᴴ`:
+`diag(x, y) * diag(A, D) * diag(x, y)ᴴ = diag(x * A * xᴴ, y * D * yᴴ)`, for rectangular blocks `x`
+and `y`. -/
+public theorem fromBlocks_mul_fromBlocks_mul_conjTranspose_fromBlocks [Fintype p] [Fintype q]
+    [NonUnitalNonAssocSemiring R] [StarAddMonoid R] (x : Matrix m p R) (y : Matrix n q R)
+    (A : Matrix p p R) (D : Matrix q q R) :
+    fromBlocks x 0 0 y * fromBlocks A 0 0 D * (fromBlocks x 0 0 y)ᴴ =
+      fromBlocks (x * A * xᴴ) 0 0 (y * D * yᴴ) := by
+  simp [fromBlocks_conjTranspose, fromBlocks_multiply]
+
+/-- Congruence by `diag(1, -1)` negates a block matrix `(0 B; C 0)` with zero diagonal blocks. -/
+public theorem fromBlocks_one_neg_one_mul_fromBlocks_zero₁₁_zero₂₂_mul_conjTranspose [Fintype m]
+    [Fintype n] [DecidableEq m] [DecidableEq n] [Ring R] [StarRing R] (B : Matrix m n R)
+    (C : Matrix n m R) :
+    fromBlocks (1 : Matrix m m R) 0 0 (-1) * fromBlocks 0 B C 0 *
+        (fromBlocks (1 : Matrix m m R) 0 0 (-1))ᴴ = -fromBlocks 0 B C 0 := by
+  rw [fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_neg]
+  simp
 
 /-- **The Gram matrix of an orthogonal sum of diagonal forms**: the diagonal matrix of a function of
 concatenated entries is the block-diagonal matrix of the diagonal matrices of the two parts. -/

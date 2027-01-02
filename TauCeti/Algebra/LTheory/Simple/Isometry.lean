@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.LTheory.QuadraticRel
 public import TauCeti.Algebra.LTheory.Simple.GL
+import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Matrix.ColumnRowPartitioned
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.PermutationGL
