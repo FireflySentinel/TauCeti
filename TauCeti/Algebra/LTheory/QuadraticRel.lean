@@ -381,4 +381,22 @@ theorem hyperbolicMatrix_eq_submatrix (R : Type*) [Zero R] [One R] (r : ℕ) :
       (Matrix.fromBlocks 0 1 0 0).submatrix finSumFinEquiv.symm finSumFinEquiv.symm :=
   (rfl)
 
+/-- The upper left block of the hyperbolic split form is zero. -/
+theorem hyperbolicMatrix_submatrix_castAdd_castAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
+    (hyperbolicMatrix R r).submatrix (Fin.castAdd r) (Fin.castAdd r) = 0 := by
+  ext i j
+  simp [hyperbolicMatrix_eq_submatrix]
+
+/-- The upper right block of the hyperbolic split form is the identity. -/
+theorem hyperbolicMatrix_submatrix_castAdd_natAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
+    (hyperbolicMatrix R r).submatrix (Fin.castAdd r) (Fin.natAdd r) = 1 := by
+  ext i j
+  simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
+
+/-- The lower left block of the hyperbolic split form is zero. -/
+theorem hyperbolicMatrix_submatrix_natAdd_castAdd (R : Type*) [Zero R] [One R] (r : ℕ) :
+    (hyperbolicMatrix R r).submatrix (Fin.natAdd r) (Fin.castAdd r) = 0 := by
+  ext i j
+  simp [-Fin.natAdd_eq_addNat, hyperbolicMatrix_eq_submatrix]
+
 end TauCeti

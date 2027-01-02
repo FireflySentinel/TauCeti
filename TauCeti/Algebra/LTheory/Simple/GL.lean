@@ -116,7 +116,7 @@ theorem scalar_mem_simpleGL {a : Rˣ} (ha : AlgebraicK1.ofUnits R a ∈ X.carrie
   rw [mem_simpleGL_iff, AlgebraicK1.mkOfFintype_scalar]
   exact pow_mem ha _
 
-/-- The matrix `-1` is simple, since the class of `-1` belongs to every decoration. -/
+/-- The matrix `-1` is simple. -/
 theorem neg_one_mem_simpleGL : (-1 : GL ι R) ∈ X.simpleGL ι := by
   have h : GeneralLinearGroup.scalar ι (-1 : Rˣ) = -1 := Units.ext (by
     simp only [GeneralLinearGroup.coe_scalar, Units.val_neg, Units.val_one, map_neg, map_one])

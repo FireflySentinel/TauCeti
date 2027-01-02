@@ -16,6 +16,8 @@ linear group by `TauCeti.permutationGL`. This file records that the two embeddin
 unitary matrix is viewed as an invertible matrix via `Unitary.toUnits`
 (`TauCeti.toUnits_permutationUnitary`). It is kept apart from both definitions so that the basic
 unitary-group file does not import the diagonal-normalizer theory where `permutationGL` lives.
+Congruence by a permutation matrix relabels both indices
+(`TauCeti.coe_permutationGL_mul_mul_conjTranspose`).
 
 ## Main results
 
@@ -23,6 +25,7 @@ unitary-group file does not import the diagonal-normalizer theory where `permuta
   is `TauCeti.permutationGL σ`.
 * `TauCeti.permutationGL_mem_unitarySubgroup`: permutation matrices lie in the unitary subgroup
   of the general linear group.
+* `TauCeti.coe_permutationGL_mul_mul_conjTranspose`: `P_σ M P_σᴴ = M.submatrix σ.symm σ.symm`.
 -/
 
 public section
@@ -46,5 +49,15 @@ theorem permutationGL_mem_unitarySubgroup {R : Type*} [Semiring R] [StarRing R] 
     permutationGL σ ∈ unitarySubgroup (GL ι R) := by
   simp [mem_unitarySubgroup_iff, Units.unitary_eq, Unitary.mem_iff, star_eq_conjTranspose,
     conjTranspose_permMatrix, ← permMatrix_mul]
+
+/-- **Congruence by a permutation matrix relabels both indices**:
+`P_σ M P_σᴴ = M.submatrix σ.symm σ.symm` for `P_σ = permutationGL σ`. -/
+theorem coe_permutationGL_mul_mul_conjTranspose {R : Type*} [Semiring R] [StarRing R]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι) (M : Matrix ι ι R) :
+    ((permutationGL σ : GL ι R) : Matrix ι ι R) * M * ((permutationGL σ : GL ι R) : Matrix ι ι R)ᴴ =
+      M.submatrix σ.symm σ.symm := by
+  rw [permutationGL_coe, conjTranspose_permMatrix, inv_inv, PEquiv.toMatrix_toPEquiv_mul,
+    PEquiv.mul_toMatrix_toPEquiv, submatrix_submatrix, Function.comp_id, Function.id_comp,
+    Equiv.Perm.inv_def]
 
 end TauCeti

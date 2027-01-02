@@ -148,12 +148,12 @@ theorem abs_signature_le_card (A : Matrix ι ι 𝕜) : |signature A| ≤ Fintyp
 theorem signature_of_isEmpty [IsEmpty ι] (A : Matrix ι ι 𝕜) : signature A = 0 := by
   simpa using abs_signature_le_card A
 
-/-- A block matrix `(0 B; C 0)` with zero diagonal blocks has signature zero: the congruence by
-`(1 0; 0 -1)` negates it. -/
+/-- A block matrix `(0 B; C 0)` with zero diagonal blocks has signature zero. -/
 @[simp]
 theorem signature_fromBlocks_zero₁₁_zero₂₂ (B : Matrix ι κ 𝕜) (C : Matrix κ ι 𝕜) :
     signature (fromBlocks 0 B C 0) = 0 := by
   classical
+  -- the congruence by `(1 0; 0 -1)` negates the matrix
   let P : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝕜 := fromBlocks 1 0 0 (-1)
   have hP : IsUnit P.det := isUnit_det_of_right_inverse (B := P) (by simp [P, fromBlocks_multiply])
   have h := signature_congr hP (fromBlocks 0 B C 0)
@@ -161,12 +161,11 @@ theorem signature_fromBlocks_zero₁₁_zero₂₂ (B : Matrix ι κ 𝕜) (C : 
     simp [P, fromBlocks_transpose, fromBlocks_multiply, fromBlocks_neg], signature_neg] at h
   omega
 
-/-- The Gram matrix of a hyperbolic plane has signature zero: relabelled along
-`Unit ⊕ Unit ≃ Fin 2`, it is the block matrix `(0 1; 1 0)` of
-`signature_fromBlocks_zero₁₁_zero₂₂`. -/
+/-- The Gram matrix `(0 1; 1 0)` of a hyperbolic plane has signature zero. -/
 @[simp]
 theorem signature_hyperbolicGram :
     signature (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) 𝕜) = 0 := by
+  -- relabelled along `Unit ⊕ Unit ≃ Fin 2`, it is the block matrix `(0 1; 1 0)`
   have h : (fromBlocks 0 1 1 0 : Matrix (Unit ⊕ Unit) (Unit ⊕ Unit) 𝕜).submatrix
       TauCeti.unitSumUnitEquivFinTwo.symm TauCeti.unitSumUnitEquivFinTwo.symm =
         !![0, 1; 1, 0] := by

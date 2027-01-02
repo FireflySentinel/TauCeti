@@ -42,6 +42,8 @@ a commutative star semiring keeps `F * F.map star` scalar.
 * `Matrix.star_fromBlocks`: `star (fromBlocks A B C D) = fromBlocks (star A) Cᴴ Bᴴ (star D)`.
 * `Matrix.fromBlocks_mul_fromBlocks_mul_conjTranspose_fromBlocks`: congruence by a block-diagonal
   matrix is blockwise congruence, `diag(A, B) diag(M, N) diag(A, B)ᴴ = diag(A M Aᴴ, B N Bᴴ)`.
+* `Matrix.fromBlocks_one_neg_one_mul_fromBlocks_zero₁₁_zero₂₂_mul_conjTranspose`: congruence by
+  `diag(1, -1)` negates a block matrix `(0 B; C 0)` with zero diagonal blocks.
 * `Matrix.star_submatrix`: `star (M.submatrix e e) = (star M).submatrix e e`.
 * `Matrix.map_star_eq_map_starRingEnd`: `M.map star = M.map (starRingEnd α)`.
 * `Matrix.conjTranspose_map_mul_mul`: a star-preserving ring map preserves matrix pairings.
@@ -182,6 +184,15 @@ theorem fromBlocks_mul_fromBlocks_mul_conjTranspose_fromBlocks {m n m' n' R : Ty
     fromBlocks A 0 0 B * fromBlocks M 0 0 N * (fromBlocks A 0 0 B)ᴴ =
       fromBlocks (A * M * Aᴴ) 0 0 (B * N * Bᴴ) := by
   simp [fromBlocks_conjTranspose, fromBlocks_multiply]
+
+/-- Congruence by `diag(1, -1)` negates a block matrix `(0 B; C 0)` with zero diagonal blocks. -/
+theorem fromBlocks_one_neg_one_mul_fromBlocks_zero₁₁_zero₂₂_mul_conjTranspose {m n R : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Ring R] [StarRing R]
+    (B : Matrix m n R) (C : Matrix n m R) :
+    fromBlocks (1 : Matrix m m R) 0 0 (-1) * fromBlocks 0 B C 0 *
+        (fromBlocks (1 : Matrix m m R) 0 0 (-1))ᴴ = -fromBlocks 0 B C 0 := by
+  rw [fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_neg]
+  simp
 
 /-- **A square submatrix of the star is the star of the submatrix**: the `star` form of
 `Matrix.conjTranspose_submatrix` for square submatrices of a square matrix. -/

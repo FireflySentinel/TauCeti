@@ -74,14 +74,14 @@ theorem IsStablyIsometric.symm {F : SplitQuadraticForm R ε X r}
   obtain ⟨m, n, h⟩ := h
   exact ⟨n, m, h.symm⟩
 
-/-- Stable isometry is transitive: from `F ⊕ H_m ≅ G ⊕ H_n` and `G ⊕ H_m' ≅ K ⊕ H_n'`,
-`F ⊕ H_m ⊕ H_m' ≅ G ⊕ H_m' ⊕ H_n ≅ K ⊕ H_n' ⊕ H_n`. -/
+/-- Stable isometry is transitive. -/
 @[trans]
 theorem IsStablyIsometric.trans {F : SplitQuadraticForm R ε X r} {G : SplitQuadraticForm R ε X s}
     {K : SplitQuadraticForm R ε X t} (h : F.IsStablyIsometric G) (h' : G.IsStablyIsometric K) :
     F.IsStablyIsometric K := by
   obtain ⟨m, n, h⟩ := h
   obtain ⟨m', n', h'⟩ := h'
+  -- `F ⊕ H_m ⊕ H_m' ≅ G ⊕ H_m' ⊕ H_n ≅ K ⊕ H_n' ⊕ H_n`
   have hH := isSimplyIsometric_hyperbolic_sum_hyperbolic (R := R) (ε := ε) (X := X)
   exact ⟨m + m', n' + n,
     (isSimplyIsometric_sum_sum (.refl F.ψ) (hH m m').symm).trans <|
@@ -94,14 +94,14 @@ theorem IsStablyIsometric.trans {F : SplitQuadraticForm R ε X r} {G : SplitQuad
                   (isSimplyIsometric_sum_assoc K _ _).trans
                     (isSimplyIsometric_sum_sum (.refl K.ψ) (hH n' n))⟩
 
-/-- Stable isometry is compatible with block sums: the hyperbolic forms added to the two summands
-are moved together by `TauCeti.SplitQuadraticForm.isSimplyIsometric_sum_sum_sum_comm`. -/
+/-- Block sums of stably isometric forms are stably isometric. -/
 theorem IsStablyIsometric.sum {r' s' : ℕ} {F : SplitQuadraticForm R ε X r}
     {F' : SplitQuadraticForm R ε X r'} {G : SplitQuadraticForm R ε X s}
     {G' : SplitQuadraticForm R ε X s'} (h : F.IsStablyIsometric F')
     (h' : G.IsStablyIsometric G') : (F.sum G).IsStablyIsometric (F'.sum G') := by
   obtain ⟨m, n, h⟩ := h
   obtain ⟨m', n', h'⟩ := h'
+  -- the hyperbolic summands are moved together by `isSimplyIsometric_sum_sum_sum_comm`
   have hH := isSimplyIsometric_hyperbolic_sum_hyperbolic (R := R) (ε := ε) (X := X)
   exact ⟨m + m', n + n',
     (isSimplyIsometric_sum_sum (.refl _) (hH m m').symm).trans <|
@@ -110,13 +110,13 @@ theorem IsStablyIsometric.sum {r' s' : ℕ} {F : SplitQuadraticForm R ε X r}
           (isSimplyIsometric_sum_sum_sum_comm F' _ G' _).trans
             (isSimplyIsometric_sum_sum (.refl _) (hH n n'))⟩
 
-/-- Negation preserves stable isometry, since the negative of a hyperbolic form is simply isometric
-to it. -/
+/-- Negation preserves stable isometry. -/
 theorem IsStablyIsometric.neg {F : SplitQuadraticForm R ε X r} {G : SplitQuadraticForm R ε X s}
     (h : F.IsStablyIsometric G) : (-F).IsStablyIsometric (-G) := by
   obtain ⟨m, n, h⟩ := h
   have h' := h.neg
   rw [← neg_ψ, ← neg_ψ, neg_sum, neg_sum] at h'
+  -- `-H` is simply isometric to `H`
   exact ⟨m, n,
     (isSimplyIsometric_sum_sum (.refl _) (isSimplyIsometric_neg_hyperbolic m).symm).trans
       (h'.trans (isSimplyIsometric_sum_sum (.refl _) (isSimplyIsometric_neg_hyperbolic n)))⟩
