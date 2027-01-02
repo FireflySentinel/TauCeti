@@ -250,14 +250,6 @@ end CornerNorm
 
 /-! ### Conjugation by coefficient-twisted isometries -/
 
-/-- If equivalences `e` and `σ` satisfy `⟪e x, e y⟫ = σ ⟪x, y⟫`, then
-`⟪e⁻¹ x, e⁻¹ y⟫ = σ⁻¹ ⟪x, y⟫`. -/
-theorem _root_.Equiv.inner_symm_map_of_inner_eq {A B E F : Type*} [Inner A E] [Inner B F]
-    (e : E ≃ F) (σ : A ≃ B) (h : ∀ x y : E, inner B (e x) (e y) = σ (inner A x y)) (x y : F) :
-    inner A (e.symm x) (e.symm y) = σ.symm (inner B x y) := by
-  rw [← σ.symm_apply_apply (inner A (e.symm x) (e.symm y)), ← h, e.apply_symm_apply,
-    e.apply_symm_apply]
-
 section TwistedConj
 
 variable {A B E F : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A]

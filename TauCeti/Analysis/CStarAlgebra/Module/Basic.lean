@@ -41,6 +41,8 @@ Riesz theorem.
 * `CStarModule.map_smul_of_inner_eq`: a function from a positive semidefinite module into a
   C⋆-module which preserves inner products up to a multiplicative map `σ` of the coefficients
   satisfies `f (a • x) = σ a • f x`.
+* `Equiv.inner_symm_map_of_inner_eq`: if `⟪e x, e y⟫ = σ ⟪x, y⟫` for equivalences `e` and `σ`,
+  then `⟪e⁻¹ x, e⁻¹ y⟫ = σ⁻¹ ⟪x, y⟫`.
 * `CStarModule.eq_of_forall_inner_map_self`,
   `CStarModule.inner_map_map_iff_forall_inner_map_map_self`: complex-linear endomorphisms are
   determined by diagonal inner products `⟪x, T x⟫_A`, and a complex-linear map preserves all inner
@@ -281,6 +283,14 @@ theorem map_smul_of_inner_eq {A B E F M : Type*} [NonUnitalSemiring A] [StarRing
   simp only [sub_eq_add_neg, inner_add_left, inner_add_right, inner_neg_left', inner_neg_right',
     h (a • x) (a • x), huv, hvu, hvv]
   abel
+
+/-- If equivalences `e` and `σ` satisfy `⟪e x, e y⟫ = σ ⟪x, y⟫`, then
+`⟪e⁻¹ x, e⁻¹ y⟫ = σ⁻¹ ⟪x, y⟫`. -/
+theorem _root_.Equiv.inner_symm_map_of_inner_eq {A B E F : Type*} [Inner A E] [Inner B F]
+    (e : E ≃ F) (σ : A ≃ B) (h : ∀ x y : E, inner B (e x) (e y) = σ (inner A x y)) (x y : F) :
+    inner A (e.symm x) (e.symm y) = σ.symm (inner B x y) := by
+  rw [← σ.symm_apply_apply (inner A (e.symm x) (e.symm y)), ← h, e.apply_symm_apply,
+    e.apply_symm_apply]
 
 end InnerTransport
 
