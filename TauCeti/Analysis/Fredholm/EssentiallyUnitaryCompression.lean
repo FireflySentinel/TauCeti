@@ -79,7 +79,26 @@ variable {𝕜 H K : Type*} [RCLike 𝕜]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
   [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] [CompleteSpace K]
 
+/-- If `T p = T` and `q T = T`, then `T` intertwines the defects `T⋆ T - p` and `T T⋆ - q`. -/
+private theorem ContinuousLinearMap.comp_adjoint_comp_sub_eq {p : H →L[𝕜] H} {q : K →L[𝕜] K}
+    {T : H →L[𝕜] K} (hTp : T ∘L p = T) (hqT : q ∘L T = T) :
+    T ∘L (adjoint T ∘L T - p) = (T ∘L adjoint T - q) ∘L T := by
+  simp only [comp_sub, sub_comp, comp_assoc, hTp, hqT]
+
 namespace IsStarProjection
+
+/-- For orthogonal projections `p`, `q` and `T = q T p`, the operators `T` and `T⋆` absorb `p` and
+`q` on the sides where they already appear. -/
+private theorem comp_eq_self_of_comp_comp_eq {p : H →L[𝕜] H} {q : K →L[𝕜] K} {T : H →L[𝕜] K}
+    (hp : IsStarProjection p) (hq : IsStarProjection q) (hT : q ∘L T ∘L p = T) :
+    T ∘L p = T ∧ q ∘L T = T ∧ adjoint T ∘L q = adjoint T ∧ p ∘L adjoint T = adjoint T := by
+  have hTp : T ∘L p = T := by
+    rw [← hT, comp_assoc, comp_assoc, IsIdempotentElem.comp_self hp.isIdempotentElem]
+  have hqT : q ∘L T = T := by
+    rw [← hT, ← comp_assoc, IsIdempotentElem.comp_self hq.isIdempotentElem]
+  refine ⟨hTp, hqT, ?_, ?_⟩
+  · simpa only [adjoint_comp, hq.isSelfAdjoint.adjoint_eq] using congrArg adjoint hqT
+  · simpa only [adjoint_comp, hp.isSelfAdjoint.adjoint_eq] using congrArg adjoint hTp
 
 section Defects
 
@@ -191,19 +210,11 @@ variable [Algebra ℝ (K →L[𝕜] K)] [IsScalarTower ℝ 𝕜 (K →L[𝕜] K)
 private theorem spectrum_comp_adjoint_sub_subset (hp : IsStarProjection p)
     (hq : IsStarProjection q) (hT : q ∘L T ∘L p = T) :
     spectrum ℝ (T ∘L adjoint T - q) ⊆ spectrum ℝ (adjoint T ∘L T - p) ∪ {0, -1} := by
-  have hTp : T ∘L p = T := by
-    rw [← hT, comp_assoc, comp_assoc, IsIdempotentElem.comp_self hp.isIdempotentElem]
-  have hqT : q ∘L T = T := by
-    rw [← hT, ← comp_assoc, IsIdempotentElem.comp_self hq.isIdempotentElem]
-  have hTq : adjoint T ∘L q = adjoint T := by
-    simpa only [adjoint_comp, hq.isSelfAdjoint.adjoint_eq] using congrArg adjoint hqT
-  have hpT : p ∘L adjoint T = adjoint T := by
-    simpa only [adjoint_comp, hp.isSelfAdjoint.adjoint_eq] using congrArg adjoint hTp
-  have hAB : T ∘L (adjoint T ∘L T - p) = (T ∘L adjoint T - q) ∘L T := by
-    simp only [comp_sub, sub_comp, comp_assoc, hTp, hqT]
-  have hBA : adjoint T ∘L (T ∘L adjoint T - q) = (adjoint T ∘L T - p) ∘L adjoint T := by
-    simp only [comp_sub, sub_comp, comp_assoc, hTq, hpT]
-  have hs := T.spectrum_subset_union_spectrum_sub_comp (R := ℝ) (adjoint T) hAB hBA
+  obtain ⟨hTp, hqT, hTq, hpT⟩ := hp.comp_eq_self_of_comp_comp_eq hq hT
+  have hBA := comp_adjoint_comp_sub_eq hTq hpT
+  rw [adjoint_adjoint] at hBA
+  have hs := T.spectrum_subset_union_spectrum_sub_comp (R := ℝ) (adjoint T)
+    (comp_adjoint_comp_sub_eq hTp hqT) hBA
   rw [show T ∘L adjoint T - q - T ∘L adjoint T = -q by abel, ← spectrum.neg_eq] at hs
   refine hs.trans (Set.union_subset_union_right _ fun x hx ↦ ?_)
   have h := hq.isIdempotentElem.spectrum_subset ℝ (Set.mem_neg.mp hx)
@@ -226,23 +237,16 @@ theorem index_compress_eq_finrank_range_cfc_indicator_sub (hp : IsStarProjection
     (compress p q T).index =
       Module.finrank 𝕜 (cfc (Ω.indicator (1 : ℝ → ℝ)) (adjoint T ∘L T - p)).range -
         (Module.finrank 𝕜 (cfc (Ω.indicator (1 : ℝ → ℝ)) (T ∘L adjoint T - q)).range : ℤ) := by
-  have hTp : T ∘L p = T := by
-    rw [← hT, comp_assoc, comp_assoc, IsIdempotentElem.comp_self hp.isIdempotentElem]
-  have hqT : q ∘L T = T := by
-    rw [← hT, ← comp_assoc, IsIdempotentElem.comp_self hq.isIdempotentElem]
-  have hTq : adjoint T ∘L q = adjoint T := by
-    simpa only [adjoint_comp, hq.isSelfAdjoint.adjoint_eq] using congrArg adjoint hqT
-  have hpT : p ∘L adjoint T = adjoint T := by
-    simpa only [adjoint_comp, hp.isSelfAdjoint.adjoint_eq] using congrArg adjoint hTp
+  obtain ⟨hTp, hqT, hTq, hpT⟩ := hp.comp_eq_self_of_comp_comp_eq hq hT
+  have hAB := comp_adjoint_comp_sub_eq hTp hqT
+  have hBA := comp_adjoint_comp_sub_eq hTq hpT
+  rw [adjoint_adjoint] at hBA
   set A := adjoint T ∘L T - p
   set B := T ∘L adjoint T - q
   set P := cfc (Ω.indicator (1 : ℝ → ℝ)) A
   set Q := cfc (Ω.indicator (1 : ℝ → ℝ)) B
-  have hAB : T ∘L A = B ∘L T := by simp only [A, B, comp_sub, sub_comp, comp_assoc, hTp, hqT]
   have ha : IsSelfAdjoint A := T.isPositive_adjoint_comp_self.isSelfAdjoint.sub hp.isSelfAdjoint
   have hb : IsSelfAdjoint B := T.isPositive_self_comp_adjoint.isSelfAdjoint.sub hq.isSelfAdjoint
-  have hBA : adjoint T ∘L B = A ∘L adjoint T := by
-    simpa only [adjoint_comp, ha.adjoint_eq, hb.adjoint_eq] using congrArg adjoint hAB.symm
   have hg : ContinuousOn (Ω.indicator (1 : ℝ → ℝ)) (spectrum ℝ B) := by
     have hfin : ({0, -1} : Set ℝ).Finite := Set.toFinite _
     have hc := (ContinuousFunctionalCalculus.isCompact_spectrum (R := ℝ) A).isClosed
