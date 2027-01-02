@@ -102,14 +102,6 @@ theorem exists_isRotationSystem (G : SimpleGraph V) [∀ v, Countable (G.neighbo
 
 /-! ### The map of a rotation -/
 
-/-- A function whose fibres are described by a quotient map has the quotient relation as its
-kernel. -/
-private theorem ker_eq_of_eq_iff {α β : Type*} {r : Setoid α} {q : α → Quotient r} {f : α → β}
-    (hq : ∀ a, q a = Quotient.mk r a) (h : ∀ a b, q a = q b ↔ f a = f b) : Setoid.ker f = r := by
-  obtain rfl : q = Quotient.mk r := funext hq
-  conv_rhs => rw [← Setoid.ker_mk_eq r]
-  exact Setoid.ext fun a b ↦ (h a b).symm
-
 /-- The combinatorial map on the darts of a simple graph with rotation `σ`, whose edge involution
 is the reversal of darts. -/
 def rotationMap (G : SimpleGraph V) (σ : Perm G.Dart) : CombinatorialMap G.Dart where
@@ -136,7 +128,7 @@ theorem edgeOf_rotationMap_eq_iff :
 noncomputable def rotationMapEdgeEquiv (G : SimpleGraph V) (σ : Perm G.Dart) :
     (G.rotationMap σ).Edge ≃ G.edgeSet :=
   Setoid.surjectiveKerEqEquiv _ ⟨fun d : G.Dart ↦ ⟨d.edge, d.edge_mem⟩, G.surjective_dartEdge,
-    ker_eq_of_eq_iff (G.rotationMap σ).edgeOf_def fun _ _ ↦ by
+    Setoid.ker_eq_of_eq_iff (G.rotationMap σ).edgeOf_def fun _ _ ↦ by
       rw [edgeOf_rotationMap_eq_iff, Subtype.mk_eq_mk]⟩
 
 @[simp]
@@ -173,7 +165,7 @@ noncomputable def vertexEquiv (h : G.IsRotationSystem σ) :
     rintro ⟨v, hv⟩
     obtain ⟨w, hw⟩ := G.mem_support.1 hv
     exact ⟨⟨(v, w), hw⟩, rfl⟩,
-    ker_eq_of_eq_iff (G.rotationMap σ).vertexOf_def fun _ _ ↦ by
+    Setoid.ker_eq_of_eq_iff (G.rotationMap σ).vertexOf_def fun _ _ ↦ by
       rw [h.vertexOf_rotationMap_eq_iff, Subtype.mk_eq_mk]⟩
 
 @[simp]
@@ -288,7 +280,7 @@ noncomputable def connectedComponentEquiv (h : G.IsRotationSystem σ) :
     | _ v =>
       obtain ⟨w, hw⟩ := G.mem_support.1 (nontrivial_supp_connectedComponentMk_iff.1 hC)
       exact ⟨⟨(v, w), hw⟩, rfl⟩,
-    ker_eq_of_eq_iff (fun d ↦ (G.rotationMap σ).componentOf_def d) fun _ _ ↦ by
+    Setoid.ker_eq_of_eq_iff (fun d ↦ (G.rotationMap σ).componentOf_def d) fun _ _ ↦ by
       rw [h.componentOf_rotationMap_eq_iff, Subtype.mk_eq_mk, ConnectedComponent.eq]⟩
 
 @[simp]

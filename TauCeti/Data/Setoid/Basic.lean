@@ -34,6 +34,8 @@ This file records small generic additions to Mathlib's `Setoid` API.
   attaches to `t` on `α ⧸ r` relates two points exactly when `t` relates their classes.
 * `Setoid.correspondence_self`, `Setoid.correspondence_top`, `Setoid.correspondence_symm_bot` and
   `Setoid.correspondence_symm_top`: `Setoid.correspondence` matches `r` with `⊥` and `⊤` with `⊤`.
+* `Setoid.ker_eq_of_eq_iff`: the kernel of a function with the same fibres as the quotient map of
+  `r` is `r`.
 * `Setoid.surjectiveKerEqEquiv`: the surjections `α → β` with kernel `r` correspond to the
   bijections `Quotient r ≃ β`.
 * `Setoid.relMatrix`: the Boolean relation matrix of an equivalence relation, with
@@ -229,6 +231,14 @@ theorem inf_ker_eq_bot_iff {α : Type*} [DecidableEq α] (b : α) (y : Setoid α
       · exact absurd (hb.1 hx) hz
       · exact absurd (hb.2 hz) hx
       · exact hxz
+
+/-- The kernel of `f` is `r` when two points have the same value under `f` exactly when they have
+the same class. The class map `q` may be any function which agrees with `Quotient.mk r`. -/
+theorem ker_eq_of_eq_iff {α β : Type*} {r : Setoid α} {q : α → Quotient r} {f : α → β}
+    (hq : ∀ a, q a = Quotient.mk r a) (h : ∀ a b, q a = q b ↔ f a = f b) : ker f = r := by
+  obtain rfl : q = Quotient.mk r := funext hq
+  conv_rhs => rw [← ker_mk_eq r]
+  exact Setoid.ext fun a b ↦ (h a b).symm
 
 /-- The surjections `α → β` with kernel `r` correspond to the bijections `Quotient r ≃ β`: such a
 surjection factors through the quotient map of `r` by a bijection, and conversely a bijection
